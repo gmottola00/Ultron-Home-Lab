@@ -20,12 +20,12 @@ export function ToolCallCard({ call }: { call: ToolCallView }) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center gap-2.5 px-2.5 py-1.5 text-left hover:bg-ink-900"
+        className="flex w-full items-center gap-2.5 min-h-11 px-2.5 py-1.5 text-left hover:bg-ink-900 md:min-h-8"
       >
         <span title={call.risk} className={`inline-flex size-5 items-center justify-center rounded ring-1 ${style}`}>
           <Icon className="size-3" />
         </span>
-        <span className="truncate font-mono text-xs">
+        <span className="truncate font-mono text-[13px] md:text-xs">
           {namespace && <span className="text-ink-600">{namespace}.</span>}
           <span className="text-ink-200">{name}</span>
         </span>

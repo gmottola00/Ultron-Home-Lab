@@ -95,56 +95,13 @@ body {
     0 0 18px -2px color-mix(in oklch, var(--color-ultron-500) 45%, transparent);
 }
 
-/* A faint grid behind the chat, fading toward the edges. */
-.hud-grid {
-  background-image:
-    linear-gradient(color-mix(in oklch, var(--color-ultron-500) 6%, transparent) 1px, transparent 1px),
-    linear-gradient(90deg, color-mix(in oklch, var(--color-ultron-500) 6%, transparent) 1px, transparent 1px);
-  background-size: 32px 32px;
-  mask-image: radial-gradient(ellipse at 50% 30%, black 20%, transparent 80%);
-}
-
-.scanlines {
-  pointer-events: none;
-  background: repeating-linear-gradient(
-    to bottom,
-    transparent 0,
-    transparent 2px,
-    color-mix(in oklch, black 22%, transparent) 3px,
-    transparent 4px
-  );
-}
-
-/* Cut corners plus bracket marks: the frame of an assistant message. */
+/* The warmer frame: a page's main subject. */
 .hud-frame {
-  position: relative;
-  clip-path: polygon(0 0, calc(100% - 14px) 0, 100% 14px, 100% 100%, 14px 100%, 0 calc(100% - 14px));
   background:
     linear-gradient(135deg, color-mix(in oklch, var(--color-ultron-500) 7%, transparent), transparent 40%),
     color-mix(in oklch, var(--color-ink-900) 85%, transparent);
   border: 1px solid color-mix(in oklch, var(--color-ultron-500) 22%, transparent);
 }
-.hud-frame::before,
-.hud-frame::after {
-  content: "";
-  position: absolute;
-  width: 12px;
-  height: 12px;
-  pointer-events: none;
-}
-.hud-frame::before {
-  top: -1px;
-  left: -1px;
-  border-top: 2px solid var(--color-ultron-500);
-  border-left: 2px solid var(--color-ultron-500);
-}
-.hud-frame::after {
-  right: -1px;
-  bottom: -1px;
-  border-right: 2px solid var(--color-ultron-500);
-  border-bottom: 2px solid var(--color-ultron-500);
-}
-
 /* The alarm frame: rose, not Ultron red - red is identity, rose is "broken". */
 .hud-alarm {
   border: 1px solid color-mix(in oklch, var(--color-rose-400) 45%, transparent);
@@ -205,9 +162,6 @@ body {
   .spin-slow,
   .animate-dot {
     animation: none;
-  }
-  .scanlines {
-    display: none;
   }
 }
 
@@ -316,18 +270,28 @@ body {
   }
 }
 
-/* --- Phone: readable type ------------------------------------------------- */
+/* --- Readable type --------------------------------------------------------- */
 
-/* The console is dense on a desk; on a phone the 9-10px labels are unreadable.
- * Unlayered, so it wins over the Tailwind arbitrary sizes below md only. */
+/* The smallest label sizes, raised in one place: 11px at least on a desk, 12px
+ * on a phone. Unlayered, so it wins over the Tailwind arbitrary sizes. */
+.text-\[9px\],
+.text-\[9\.5px\],
+.text-\[10px\],
+.text-\[10\.5px\] {
+  font-size: 11px;
+}
+.text-\[11px\] {
+  font-size: 12px;
+}
 @media (max-width: 767px) {
   .text-\[9px\],
   .text-\[9\.5px\],
-  .text-\[10px\] {
-    font-size: 11px;
-  }
-  .text-\[10\.5px\],
-  .text-\[11px\] {
+  .text-\[10px\],
+  .text-\[10\.5px\] {
     font-size: 12px;
+  }
+  .text-\[11px\],
+  .text-\[11\.5px\] {
+    font-size: 13px;
   }
 }

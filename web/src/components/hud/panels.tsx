@@ -7,7 +7,7 @@ import { GlowDot } from "./marks";
 /**
  * The frames, from loudest to quietest:
  *
- * - `HudCard`: cut corners and brackets. The page's main subjects (a node, an app, the alert list).
+ * - `HudCard`: a warmer frame. The page's main subjects (a node, an app, the alert list).
  * - `AlertPanel`: hazard-striped, rose for broken and amber for "look at this". Only when something is.
  * - `HudPanel`: a plain bordered panel with a heading. Side columns and everything else.
  * - `ToneCard`: a small card inside a list, framed by its own tone.
@@ -22,25 +22,12 @@ const QUIET = { card: "border border-ink-850 bg-ink-900/60", header: "border-ink
 
 export type AlarmTone = keyof typeof ALARM;
 
-/** Bracket marks on all four corners. The parent must be `relative`. */
-export function Corners() {
-  const corner = "pointer-events-none absolute size-3.5 border-ultron-500";
-  return (
-    <>
-      <span aria-hidden className={`${corner} -top-px -left-px border-t-2 border-l-2`} />
-      <span aria-hidden className={`${corner} -top-px -right-px border-t-2 border-r-2`} />
-      <span aria-hidden className={`${corner} -bottom-px -left-px border-b-2 border-l-2`} />
-      <span aria-hidden className={`${corner} -right-px -bottom-px border-r-2 border-b-2`} />
-    </>
-  );
-}
-
-/** A panel heading: the red tick, a Rajdhani title, a mono note and any controls on the right. */
+/** A panel heading: the red tick, the title, a mono note and any controls on the right. */
 export function HudHeading({ title, note, actions }: { title: string; note?: ReactNode; actions?: ReactNode }) {
   return (
     <header className="flex min-w-0 items-center gap-2.5 border-b border-ultron-500/15 px-4 py-3 sm:px-5">
       <span aria-hidden className="h-3.5 w-[3px] bg-ultron-500 shadow-[0_0_8px] shadow-ultron-500" />
-      <h3 className="font-display text-sm font-bold tracking-[0.25em] whitespace-nowrap text-ink-300 uppercase">{title}</h3>
+      <h3 className="font-display text-base font-bold whitespace-nowrap text-ink-200 first-letter:uppercase">{title}</h3>
       {(note !== undefined || actions) && (
         <span className="ml-auto flex min-w-0 items-center gap-3 font-mono text-[11px] text-ink-500">
           {note}
@@ -92,7 +79,7 @@ export function AlertPanel({
     <section className={`${frame.card} min-w-0`}>
       <header className={`flex items-center gap-2.5 border-b px-4 py-3 sm:px-5 ${frame.header}`}>
         {pulse ? <GlowDot tone={tone} pulse /> : <span aria-hidden className={`h-3.5 w-[3px] shadow-[0_0_8px] ${frame.tick}`} />}
-        <h3 className={`font-display text-sm font-bold tracking-[0.25em] whitespace-nowrap uppercase ${frame.title}`}>{title}</h3>
+        <h3 className={`font-display text-base font-bold whitespace-nowrap first-letter:uppercase ${frame.title}`}>{title}</h3>
         {note !== undefined && <span className={`ml-auto font-mono text-[11px] ${frame.title}`}>{note}</span>}
       </header>
       {topic && <Learn topic={topic} className="mx-4 mt-3 sm:mx-5" />}
@@ -102,7 +89,7 @@ export function AlertPanel({
 }
 
 /**
- * The page's main subject: cut corners, bracket marks, and a header that reads
+ * The page's main subject: a warmer frame and a header that reads
  * `EYEBROW  TITLE  note ……… status`. The body brings its own padding.
  */
 export function HudCard({
@@ -121,8 +108,8 @@ export function HudCard({
   return (
     <section className="hud-frame min-w-0">
       <header className="flex flex-wrap items-baseline gap-x-3.5 gap-y-1 px-4 pt-4 pb-1 sm:px-6">
-        <span className="font-mono text-[10px] font-medium tracking-[0.2em] whitespace-nowrap text-ink-600 uppercase">{eyebrow}</span>
-        <h3 className="font-display text-lg font-bold tracking-[0.2em] [overflow-wrap:anywhere] text-ink-200 uppercase sm:tracking-[0.25em]">{title}</h3>
+        <span className="text-[13px] whitespace-nowrap text-ink-500 first-letter:uppercase">{eyebrow}</span>
+        <h3 className="font-display text-xl font-bold [overflow-wrap:anywhere] text-ink-100">{title}</h3>
         {note !== undefined && <span className="min-w-0 font-mono text-[11px] text-ultron-300">{note}</span>}
         {status && <span className="ml-auto flex items-center gap-2">{status}</span>}
       </header>

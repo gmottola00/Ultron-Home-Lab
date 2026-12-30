@@ -50,16 +50,26 @@ export function NamespaceFilter({
   };
 
   return (
-    // On a phone the label sits above and the chips wrap: a sideways strip
-    // hides most namespaces past the edge.
-    <div className="flex flex-col gap-1.5 sm:flex-row sm:items-start sm:gap-3.5">
-      <span className="shrink-0 font-display sm:pt-1.5 text-xs font-semibold tracking-[0.2em] text-ink-600">
-        SCOPE <span className="font-mono tracking-normal text-ultron-300">-n</span>
-      </span>
-      <div className="flex min-w-0 flex-wrap gap-1">
+    <>
+      {/* Twenty namespaces as chips would push the list off a phone's screen. */}
+      <select
+        aria-label="Namespace"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+        className="h-12 w-full border border-ink-800 bg-ink-900 px-3 text-base text-ink-200 md:hidden"
+      >
+        <option value="all">All namespaces</option>
+        {namespaces.map((ns) => (
+          <option key={ns.name} value={ns.name}>
+            {ns.name}
+            {ns.pods_total > 0 && ` (${ns.pods_ready}/${ns.pods_total})`}
+          </option>
+        ))}
+      </select>
+      <div className="hidden min-w-0 flex-wrap gap-1 md:flex">
         {chip("all", "all namespaces", ready, total, false)}
         {namespaces.map((ns) => chip(ns.name, ns.name, ns.pods_ready, ns.pods_total, true))}
       </div>
-    </div>
+    </>
   );
 }

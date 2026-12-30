@@ -8,7 +8,7 @@ import { KeysPanel } from "../components/gateway/KeysPanel";
 import { ModelCard } from "../components/gateway/ModelCard";
 import { ModelUsageTable } from "../components/gateway/ModelUsageTable";
 import { RecentErrors } from "../components/gateway/RecentErrors";
-import { BracketTabs, HudPage, HudPanel, LiveStamp, Readouts, RefreshButton, type Readout } from "../components/hud";
+import { ChipTabs, HudPage, HudPanel, LiveStamp, Readouts, RefreshButton, type Readout } from "../components/hud";
 import { ErrorNote, Learn, Loading } from "../components/ui/primitives";
 import { api } from "../lib/api";
 import { consoleApi } from "../lib/console/api";
@@ -80,7 +80,7 @@ export function Settings() {
 
       <div className="flex flex-wrap items-center gap-3">
         <span className="font-mono text-[10px] font-medium tracking-[0.2em] text-ink-600">WINDOW</span>
-        <BracketTabs value={windowId} onChange={setWindowId} tabs={WINDOWS.map(({ id, label }) => ({ id, label }))} />
+        <ChipTabs value={windowId} onChange={setWindowId} tabs={WINDOWS.map(({ id, label }) => ({ id, label }))} />
       </div>
       <Learn topic="gateway" />
 

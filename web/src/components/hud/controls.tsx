@@ -1,3 +1,4 @@
+import { RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState, type ButtonHTMLAttributes } from "react";
 
 /** At least 36px tall below md, so a thumb hits it. */
@@ -26,11 +27,22 @@ export function HudButton({
 }
 
 export function RefreshButton({ onClick, refreshing }: { onClick: () => void; refreshing: boolean }) {
-  return <HudButton onClick={onClick}>{refreshing ? "… refreshing" : "↻ refresh"}</HudButton>;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={refreshing}
+      aria-label="Refresh"
+      title="Refresh"
+      className="grid size-12 place-items-center border border-ink-800 bg-ink-900 text-ink-200 hover:border-ink-700 md:size-9"
+    >
+      <RefreshCw className={`size-5 md:size-4 ${refreshing ? "animate-spin motion-reduce:animate-none" : ""}`} />
+    </button>
+  );
 }
 
-/** Tabs drawn as `[ LABEL 35 ]`; the brackets light up on the open one. */
-export function BracketTabs<T extends string>({
+/** The sections of a page, as a row of chips that scrolls sideways when it does not fit. */
+export function ChipTabs<T extends string>({
   tabs,
   value,
   onChange,
@@ -78,12 +90,11 @@ export function BracketTabs<T extends string>({
     <div
       ref={strip}
       role="tablist"
-      className="flex min-w-0 max-w-full gap-0.5 overflow-x-auto [scrollbar-width:none] sm:gap-1.5"
+      className="flex min-w-0 max-w-full gap-2 overflow-x-auto [scrollbar-width:none]"
       style={{ maskImage: mask, WebkitMaskImage: mask }}
     >
       {tabs.map((tab) => {
         const active = value === tab.id;
-        const bracket = active ? "text-ultron-500" : "text-transparent";
         return (
           <button
             key={tab.id}
@@ -91,18 +102,12 @@ export function BracketTabs<T extends string>({
             type="button"
             aria-selected={active}
             onClick={() => onChange(tab.id)}
-            className={`flex shrink-0 items-baseline gap-1.5 px-2 py-2 font-display text-[13px] sm:py-1.5 font-semibold tracking-[0.12em] whitespace-nowrap uppercase sm:gap-2 sm:px-3 sm:tracking-[0.18em] ${
-              active ? "bg-ultron-500/10 text-ultron-300" : "text-ink-500 hover:text-ink-300"
+            className={`flex min-h-11 shrink-0 items-center gap-2 border px-3.5 text-sm whitespace-nowrap md:min-h-9 md:px-3 ${
+              active ? "border-ultron-700 bg-ultron-500/12 text-ultron-300" : "border-ink-800 text-ink-400 hover:border-ink-700 hover:text-ink-200"
             }`}
           >
-            <span aria-hidden className={bracket}>
-              [
-            </span>
             {tab.label}
-            {tab.count !== undefined && <span className="font-mono text-[10px] tracking-normal text-ink-600">{tab.count}</span>}
-            <span aria-hidden className={bracket}>
-              ]
-            </span>
+            {tab.count !== undefined && <span className="font-mono text-xs text-ink-500">{tab.count}</span>}
           </button>
         );
       })}

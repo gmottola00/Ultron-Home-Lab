@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { GlowDot, HudButton, HudCard, HudPage, HudPanel, LiveStamp, Quiet, Readouts, RefreshButton, type Readout } from "../components/hud";
+import { ChipTabs, GlowDot, HudCard, HudPage, HudPanel, LiveStamp, Quiet, Readouts, RefreshButton, type Readout } from "../components/hud";
 import { RISK_TONE, STATUS_TONE, runMillis, runStatus, type RunStatus } from "../components/runs/status";
 import { Drawer } from "../components/ui/Drawer";
 import { ErrorNote, Loading } from "../components/ui/primitives";
@@ -14,8 +14,13 @@ import type { RiskLevel, RunDetail, RunSummary } from "../lib/types";
 /** A run in flight streams to the chat; this page only needs to catch up within a few seconds. */
 const POLL_MS = 10_000;
 
-const FILTERS = ["all", "read", "write", "destructive"] as const;
-type Filter = (typeof FILTERS)[number];
+const FILTERS = [
+  { id: "all", label: "All" },
+  { id: "read", label: "Read" },
+  { id: "write", label: "Write" },
+  { id: "destructive", label: "Destructive" },
+] as const;
+type Filter = (typeof FILTERS)[number]["id"];
 
 /**
  * The audit trail: why did it do that. Every prompt, tool call, approval and
@@ -63,16 +68,7 @@ export function Runs() {
       subtitle="Why did it do that. Every prompt, tool call, approval and answer."
       live={refreshing}
       status={<LiveStamp error={Boolean(error)} every={POLL_MS} />}
-      actions={
-        <>
-          {FILTERS.map((f) => (
-            <HudButton key={f} variant="ghost" pressed={filter === f} onClick={() => setFilter(f)}>
-              {f}
-            </HudButton>
-          ))}
-          <RefreshButton onClick={refresh} refreshing={refreshing} />
-        </>
-      }
+      actions={<RefreshButton onClick={refresh} refreshing={refreshing} />}
     >
       {loading && <Loading label="reading the audit log…" />}
       <ErrorNote errors={error} />
@@ -80,6 +76,7 @@ export function Runs() {
       {runs && (
         <>
           <Readouts readouts={readouts} />
+          <ChipTabs tabs={FILTERS} value={filter} onChange={setFilter} />
 
           <div className="grid items-start gap-4 xl:grid-cols-[30rem_minmax(0,1fr)]">
             <HudPanel title="recent" note="/api/runs · newest first" flush>

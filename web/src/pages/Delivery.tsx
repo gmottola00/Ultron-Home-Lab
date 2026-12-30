@@ -1,180 +1,159 @@
-import { ArgoApps } from "../components/delivery/ArgoApps";
-import { ComponentRow } from "../components/delivery/ComponentRow";
-import { PipelineDiagram } from "../components/delivery/PipelineDiagram";
-import { argoTone } from "../components/delivery/status";
-import { Aside, GlowDot, HudCard, HudPage, HudPanel, Leader, LiveStamp, Readouts, RefreshButton, type Readout } from "../components/hud";
-import { Empty, ErrorNote, Loading } from "../components/ui/primitives";
+import type { ReactNode } from "react";
+import { argoTone, STATUS_TONE } from "../components/delivery/status";
+import { ActionButton, HudPage, ListRow, ListSkeleton, LiveStamp, RefreshButton } from "../components/hud";
+import { ErrorNote, Learn } from "../components/ui/primitives";
 import { TONE } from "../components/ui/tone";
-import { consoleApi } from "../lib/console/api";
+import { appNamespace } from "../lib/console/apps";
+import { byDelivery, deployable, STAGES, stagesDone, worstOf } from "../lib/console/delivery";
 import type { AppDelivery, DeliveryStatus, PullRequestView } from "../lib/console/types";
-import { shortSha } from "../lib/format";
-import { usePolling } from "../lib/hooks/usePolling";
-
-/** GHCR and GitHub are rate-limited; the pipeline does not move every few seconds anyway. */
-const POLL_MS = 30_000;
-
-const ORDER: DeliveryStatus[] = ["drifted", "rolling-out", "behind", "unknown", "in-sync"];
+import { since } from "../lib/format";
+import { askJarvis } from "../lib/handoff";
+import { DELIVERY_MS, useDelivery } from "../lib/hooks/useDelivery";
+import { href } from "../lib/route";
 
 /**
- * From commit to container, one row per image.
+ * From commit to container: where the newest version of each app has got to.
  *
- * Four systems each know one part of a deploy; this page lines them up so
- * "is tickup up to date?" is a glance instead of four browser tabs.
+ * Four systems each know one part of a deploy. Apps that still have a step to
+ * go come first, with the four steps drawn out; the rest are a line each. The
+ * tags behind it are on the app's own delivery tab.
  */
 export function Delivery() {
-  const { data, error, loading, refresh, refreshing } = usePolling(consoleApi.delivery, POLL_MS);
+  const { data, error, loading, refresh, refreshing } = useDelivery();
 
-  const tracked = data?.apps.filter((app) => app.tracking === "kustomize") ?? [];
-  const untracked = data?.apps.filter((app) => app.tracking !== "kustomize") ?? [];
-  const components = tracked.flatMap((app) => app.components);
-  const count = (status: DeliveryStatus) => components.filter((c) => c.status === status).length;
-
-  const drifted = count("drifted");
-  const rolling = count("rolling-out");
-  const readouts: Readout[] = [
-    { label: "images", value: components.length, sub: `${tracked.length} of ${data?.apps.length ?? 0} ArgoCD apps pin images`, tone: "idle" },
-    { label: "in sync", value: count("in-sync"), sub: "per image", tone: "ok" },
-    { label: "behind", value: count("behind"), sub: "newer builds not pinned", tone: count("behind") ? "warn" : "ok" },
-    {
-      label: "drifted / rolling",
-      value: `${drifted} / ${rolling}`,
-      sub: "cluster ≠ Git",
-      tone: drifted ? "bad" : rolling ? "info" : "ok",
-    },
-  ];
+  const tracked = [...(data?.apps ?? [])].filter((a) => a.components.length > 0).sort(byDelivery);
+  const moving = tracked.filter((a) => worstOf(a) !== "in-sync");
+  const settled = tracked.filter((a) => worstOf(a) === "in-sync");
+  const others = (data?.apps ?? []).filter((a) => a.components.length === 0);
 
   return (
     <HudPage
       title="Delivery"
-      subtitle="Built, green, pinned, running — per image, without asking the agent."
+      subtitle="Built, tested, in Git, running: where the newest version of each app has got to."
       live={refreshing}
-      status={<LiveStamp error={Boolean(error)} every={POLL_MS} at={data?.fetched_at} />}
+      status={<LiveStamp error={Boolean(error)} every={DELIVERY_MS} at={data?.fetched_at} />}
       actions={<RefreshButton onClick={refresh} refreshing={refreshing} />}
     >
-      <PipelineDiagram />
-
-      {loading && <Loading label="asking ArgoCD, GitHub and GHCR…" />}
+      <Learn topic="gitops" />
+      {loading && <ListSkeleton rows={8} label="Loading the deploys" />}
       <ErrorNote errors={error} />
-      {data && <ErrorNote errors={data.errors} />}
 
       {data && (
         <>
-          <Readouts readouts={readouts} />
-          <ArgoApps apps={data.apps} />
-
-          <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_20rem]">
-            <div className="min-w-0 space-y-4">
-              {[...tracked].sort(byUrgency).map((app, index) => (
-                <AppCard key={app.name} app={app} index={index} />
+          {data.pull_requests.length > 0 && <PullRequests prs={data.pull_requests} />}
+          {moving.length > 0 && (
+            <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+              {moving.map((app) => (
+                <MovingApp key={app.name} app={app} />
               ))}
-              {data.apps.length === 0 && <Empty>ArgoCD reports no applications.</Empty>}
-            </div>
-            <div className="min-w-0 space-y-4">
-              <PullRequests prs={data.pull_requests} />
-              {untracked.length > 0 && <OtherApps apps={untracked} />}
-            </div>
-          </div>
+            </ul>
+          )}
+          {settled.length > 0 && (
+            <Section title="Up to date">
+              {settled.map((app) => (
+                <AppRow key={app.name} app={app} line="The newest version is running" />
+              ))}
+            </Section>
+          )}
+          {others.length > 0 && (
+            <Section title="No image to track">
+              {others.map((app) => (
+                <AppRow key={app.name} app={app} line={app.tracking === "helm" ? "Helm chart" : app.tracking === "manifests" ? "Plain manifests" : "Pins could not be read"} />
+              ))}
+            </Section>
+          )}
+          {data.apps.length === 0 && !data.errors.argocd && <p className="text-sm text-ink-400">ArgoCD reports no applications.</p>}
+          {Object.keys(data.errors).length > 0 && (
+            <details open={Boolean(data.errors.argocd)} className="border-t border-ink-850 pt-2">
+              <summary className="flex min-h-12 cursor-pointer items-center text-sm text-ink-400">Some answers are missing ({Object.keys(data.errors).length})</summary>
+              <ErrorNote errors={data.errors} />
+            </details>
+          )}
         </>
       )}
     </HudPage>
   );
 }
 
-function AppCard({ app, index }: { app: AppDelivery; index: number }) {
-  const tone = argoTone(app);
+function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <HudCard
-      eyebrow={`app ${String(index + 1).padStart(2, "0")}`}
-      title={app.name}
-      note={`${app.path} @ ${shortSha(app.revision)}`}
-      status={
-        <span
-          title="ArgoCD sync / health"
-          className={`flex items-center gap-1.5 font-mono text-[11px] font-medium tracking-[0.15em] uppercase ${TONE[tone].text}`}
-        >
-          <GlowDot tone={tone} />
-          {app.sync} · {app.health}
-        </span>
-      }
-    >
-      {app.components.length === 0 ? (
-        <p className="px-4 sm:px-6 pt-2 pb-5 text-xs text-ink-500">No image pins found in {app.path}/kustomization.yaml.</p>
-      ) : (
-        <div className="space-y-3 px-4 sm:px-6 pt-3 pb-5">
-          {app.components.map((component) => (
-            <ComponentRow key={component.image} component={component} path={app.path || `apps/${app.name}`} />
-          ))}
-        </div>
-      )}
-    </HudCard>
+    <section>
+      <h2 className="text-base font-semibold text-ink-300">{title}</h2>
+      <div className="gap-x-8 md:grid md:grid-cols-2 xl:grid-cols-3">{children}</div>
+    </section>
   );
 }
 
-const TRACKING_LABEL = { helm: "helm chart", manifests: "plain manifests", kustomize: "kustomize" } as const;
-
-/**
- * Applications with no image pin to compare. Still worth a line each: ArgoCD's
- * sync and health apply to them exactly as to the others.
- */
-function OtherApps({ apps }: { apps: AppDelivery[] }) {
+function AppRow({ app, line }: { app: AppDelivery; line: string }) {
+  const tone = argoTone(app);
   return (
-    <HudPanel title="other apps" note="no image pin">
-      <ul className="space-y-3.5">
-        {apps.map((app) => {
-          const tone = argoTone(app);
-          return (
-            <li key={app.name} className="flex flex-col gap-1">
-              <Leader label={<span className="text-ink-200">{app.name}</span>} value={<span className={TONE[tone].text}>{TRACKING_LABEL[app.tracking]}</span>} />
-              <p className="text-xs leading-snug text-ink-500">{app.note}</p>
-              {tone !== "ok" && (
-                <p className={`font-mono text-[10px] ${TONE[tone].text}`}>
-                  › {app.sync} · {app.health}
-                </p>
-              )}
+    <ListRow
+      tone={tone}
+      name={app.name}
+      line={tone === "ok" ? line : `${app.sync}, ${app.health}`}
+      aside={app.components.length ? `${app.components.length} image${app.components.length > 1 ? "s" : ""}` : undefined}
+      href={href("cluster", "apps", appNamespace(app), "delivery")}
+    />
+  );
+}
+
+const STATE: Record<DeliveryStatus, string> = {
+  "in-sync": "Up to date",
+  behind: "Behind",
+  "rolling-out": "Deploying",
+  drifted: "Not what Git says",
+  unknown: "Unknown",
+};
+
+const deployPrompt = (app: AppDelivery) =>
+  `Deploy the newest green build of ${app.name}: ${deployable(app)
+    .map((c) => `${c.component} from ${c.git_tag.slice(0, 8) || "(no pin)"} to ${c.newest_green_tag}`)
+    .join(", ")}. Open a pull request on the infra repo that changes ${app.path}/kustomization.yaml, then ask me before merging it.`;
+
+function MovingApp({ app }: { app: AppDelivery }) {
+  const status = worstOf(app);
+  const tone = STATUS_TONE[status];
+  // The app is as far as its slowest image.
+  const done = Math.min(...app.components.map(stagesDone));
+  const behind = Math.max(...app.components.map((c) => c.behind_by));
+  const newest = app.components.map((c) => c.newest_at).sort().at(-1);
+
+  return (
+    <li className={`flex flex-col gap-3 p-4 ${status === "drifted" ? "hud-alarm" : status === "behind" ? "hud-caution" : "border border-ink-850 bg-ink-900"}`}>
+      <a href={href("cluster", "apps", appNamespace(app), "delivery")} className="block space-y-3">
+        <span className="flex items-baseline gap-3">
+          <span className="min-w-0 flex-1 truncate font-display text-[22px] leading-7 font-bold text-white">{app.name}</span>
+          <span className={`text-sm ${TONE[tone].text}`}>{status === "behind" && behind ? `${behind} behind` : STATE[status]}</span>
+        </span>
+        <ol aria-label={`${done} of ${STAGES.length} steps done`} className="flex gap-1">
+          {STAGES.map((stage, i) => (
+            <li key={stage} className="flex-1 space-y-1.5">
+              <span className={`block h-1.5 ${i < done ? "bg-emerald-400" : "bg-ink-800"}`} />
+              <span className={`block text-[13px] ${i < done ? "text-ink-300" : "text-ink-500"}`}>{stage}</span>
             </li>
-          );
-        })}
-      </ul>
-    </HudPanel>
+          ))}
+        </ol>
+        {status === "drifted" || status === "unknown" ? (
+          <span className="block text-sm text-ink-400">{app.components.find((c) => c.status === status)?.note}</span>
+        ) : (
+          newest && <span className="block text-sm text-ink-400">Newest build {since(newest)} ago</span>
+        )}
+      </a>
+      {deployable(app).length > 0 && (
+        <ActionButton look="primary" className="mt-auto" onClick={() => askJarvis(deployPrompt(app))}>
+          Ask Ultron to deploy it
+        </ActionButton>
+      )}
+    </li>
   );
 }
 
 function PullRequests({ prs }: { prs: PullRequestView[] }) {
   return (
-    <HudPanel title="open prs" note={prs.length}>
-      <div className="flex flex-col gap-1.5 font-mono text-xs leading-relaxed">
-        <span className="text-ultron-300">› Home-Lab-Infra</span>
-        {prs.length === 0 ? (
-          <Aside>Nothing waiting to merge. A merge here is what starts a deploy.</Aside>
-        ) : (
-          <ul className="space-y-3 border-l border-ink-800 pl-3">
-            {prs.map((pr) => (
-              <li key={pr.number}>
-                <p className="flex items-baseline gap-2">
-                  <span className="text-ink-600">#{pr.number}</span>
-                  <span className="font-sans text-ink-200">{pr.title}</span>
-                </p>
-                <p className="mt-0.5 text-[10px] text-ink-600">
-                  {pr.head} → {pr.base}
-                  {pr.draft && " · draft"}
-                  {pr.checks && ` · ${pr.checks}`}
-                </p>
-                {pr.url && (
-                  <a href={pr.url} target="_blank" rel="noreferrer" className="mt-0.5 block truncate text-[10px] text-ultron-300/80 hover:text-ultron-300">
-                    {pr.url}
-                  </a>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </div>
-    </HudPanel>
+    <Section title={prs.length === 1 ? "1 open pull request" : `${prs.length} open pull requests`}>
+      {prs.map((pr) => (
+        <ListRow key={pr.number} tone="info" name={`#${pr.number}`} line={`${pr.title}${pr.draft ? " (draft)" : ""}`} href={pr.url} external />
+      ))}
+    </Section>
   );
-}
-
-/** Worst component first, so the app that needs you is at the top. */
-function byUrgency(a: AppDelivery, b: AppDelivery): number {
-  const worst = (app: AppDelivery) => Math.min(...app.components.map((c) => ORDER.indexOf(c.status)), ORDER.length);
-  return worst(a) - worst(b) || a.name.localeCompare(b.name);
 }

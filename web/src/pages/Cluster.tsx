@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AppGrid } from "../components/cluster/AppGrid";
+import { AppList } from "../components/cluster/AppList";
 import { NamespaceFilter } from "../components/cluster/NamespaceFilter";
 import { NamespaceEvents, NamespaceNetwork } from "../components/cluster/NamespacePanels";
 import { NodeCard } from "../components/cluster/NodeCard";
@@ -8,7 +8,7 @@ import { PodTable } from "../components/cluster/PodTable";
 import { refOpener, type Selection } from "../components/cluster/selection";
 import { WorkloadDrawer } from "../components/cluster/WorkloadDrawer";
 import { WorkloadTable } from "../components/cluster/WorkloadTable";
-import { BracketTabs, HudPage, HudPanel, LiveStamp, RefreshButton } from "../components/hud";
+import { ChipTabs, HudPage, HudPanel, LiveStamp, RefreshButton } from "../components/hud";
 import { ErrorNote, Learn, LearnCommand, Loading } from "../components/ui/primitives";
 import { consoleApi } from "../lib/console/api";
 import { podHealthy } from "../lib/console/derive";
@@ -16,17 +16,17 @@ import { kubectl } from "../lib/console/kubectl";
 import { usePolling } from "../lib/hooks/usePolling";
 import { navigate } from "../lib/route";
 
-const SECTIONS = ["apps", "workloads", "pods", "nodes", "network", "events"] as const;
+const SECTIONS = ["apps", "platform", "pods", "network", "nodes", "workloads", "events"] as const;
 type Section = (typeof SECTIONS)[number];
-type Inventory = Exclude<Section, "apps">;
+type Inventory = Exclude<Section, "apps" | "platform">;
 
 const SNAPSHOT_MS = 10_000;
 
 /**
  * What runs in the lab, read directly — no model in the loop.
  *
- * Apps come first: that is what you open the cluster for, and every app card
- * is one click from its logs. The inventory (workloads, pods, nodes, network,
+ * Apps come first: that is what you open the cluster for, and every app
+ * is one tap from its logs; what runs the lab itself is next to them. The inventory (workloads, pods, nodes, network,
  * events) sits one tab away; the tab is part of the URL (`#cluster/pods`).
  * Whether anything is wrong is the status page's question, not this one's.
  */
@@ -35,16 +35,16 @@ export function Cluster({ tab }: { tab?: string }) {
 
   return (
     <HudPage title="Cluster" subtitle="Apps and the Kubernetes objects behind them. Every number here is one kubectl command away.">
-      <BracketTabs
+      <ChipTabs
         value={section}
         onChange={(next) => navigate("cluster", next)}
-        tabs={SECTIONS.map((id) => ({ id, label: id }))}
+        tabs={SECTIONS.map((id) => ({ id, label: id[0].toUpperCase() + id.slice(1) }))}
       />
-      {section === "apps" ? (
+      {section === "apps" || section === "platform" ? (
         <>
           <Learn topic="ingress" />
           <LearnCommand command={kubectl.apps()} />
-          <AppGrid />
+          <AppList show={section} />
         </>
       ) : (
         <InventoryView section={section} />
@@ -59,7 +59,7 @@ function InventoryView({ section }: { section: Inventory }) {
   const [selection, setSelection] = useState<Selection>(null);
   const [problemsOnly, setProblemsOnly] = useState(false);
 
-  const snapshot = usePolling(consoleApi.snapshot, SNAPSHOT_MS);
+  const snapshot = usePolling(consoleApi.snapshot, SNAPSHOT_MS, null, { cache: "snapshot", memoryOnly: true });
   const data = snapshot.data;
   const scoped = section !== "nodes";
   const inScope = <T extends { namespace: string }>(items: T[]) =>
@@ -71,13 +71,13 @@ function InventoryView({ section }: { section: Inventory }) {
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <LiveStamp error={Boolean(snapshot.error)} every={SNAPSHOT_MS} at={data?.fetched_at} />
-        {data && scoped && <NamespaceFilter namespaces={data.namespaces} value={namespace} onChange={setNamespace} />}
-        <span className="ml-auto">
-          <RefreshButton onClick={snapshot.refresh} refreshing={snapshot.refreshing} />
+      <div className="flex min-h-12 items-center gap-3">
+        <span className="flex-1">
+          <LiveStamp error={Boolean(snapshot.error)} every={SNAPSHOT_MS} at={data?.fetched_at} />
         </span>
+        <RefreshButton onClick={snapshot.refresh} refreshing={snapshot.refreshing} />
       </div>
+      {data && scoped && <NamespaceFilter namespaces={data.namespaces} value={namespace} onChange={setNamespace} />}
       <LearnCommand command={kubectl.section(section, namespace)} />
 
       {snapshot.loading && <Loading label="asking the API server…" />}

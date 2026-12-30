@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import type { Tone } from "../../lib/console/derive";
 import { TONE } from "../ui/tone";
 import { GlowDot } from "./marks";
-import { Corners } from "./panels";
 
 /** Under a readout that needs a look: the tone's colour, as a 2px rule. */
 const UNDERLINE: Partial<Record<Tone, string>> = { warn: "border-b-amber-400/60", bad: "border-b-rose-400/60" };
@@ -17,12 +16,11 @@ export interface Readout {
 /**
  * The numbers that answer "is anything wrong" before you scroll, in one framed strip.
  * An odd count would leave a hole in the two-column grid, so the last readout
- * takes the whole row (the four corner marks come first: positions stay even).
+ * takes the whole row.
  */
 export function Readouts({ readouts }: { readouts: Readout[] }) {
   return (
     <div className="relative grid grid-cols-2 gap-px border border-ultron-500/22 bg-ultron-500/15 lg:grid-cols-4 [&>:last-child:nth-child(odd)]:col-span-2 lg:[&>:last-child:nth-child(odd)]:col-span-1">
-      <Corners />
       {readouts.map((r) => (
         <div
           key={r.label}

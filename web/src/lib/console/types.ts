@@ -311,6 +311,9 @@ export interface AppDelivery {
   /** Why a non-`kustomize` app has no rows. */
   note: string;
   components: ComponentDelivery[];
+  /** Replicas over every workload of the app's namespace. */
+  pods_ready: number;
+  pods_desired: number;
 }
 
 export interface PullRequestView {
@@ -328,6 +331,8 @@ export interface PullRequestView {
 export interface DeliveryOverview {
   apps: AppDelivery[];
   pull_requests: PullRequestView[];
+  /** The GitHub part is being fetched again: a newer answer is seconds away. */
+  refreshing: boolean;
   errors: Record<string, string>;
   fetched_at: string;
 }
@@ -413,6 +418,7 @@ export interface Problem {
 export interface StatusCounts {
   nodes: number;
   nodes_ready: number;
+  pods: number;
   unhealthy_pods: number;
   argo_apps: number;
   argo_unhealthy: number;

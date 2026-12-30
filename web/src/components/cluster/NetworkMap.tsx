@@ -76,7 +76,7 @@ function IngressRoute({
           const { route, service: serviceName, port } = parseRule(rule);
           const service = network.services.find((s) => s.namespace === ingress.namespace && s.name === serviceName);
           return (
-            <li key={rule} className="grid items-start gap-2 md:grid-cols-[minmax(8rem,12rem)_auto_1fr]">
+            <li key={rule} className="grid grid-cols-[minmax(0,1fr)] items-start gap-2 md:grid-cols-[minmax(8rem,12rem)_auto_1fr]">
               <div className="rounded-lg bg-ink-950/60 px-3 py-2 font-mono text-[11px]">
                 <p className="text-[10px] text-ink-600 uppercase">rule</p>
                 <p className="text-ink-200">{route}</p>
@@ -116,7 +116,7 @@ function ServiceBox({
   const empty = service.endpoints.length === 0;
 
   return (
-    <div className={`grid items-start gap-2 ${inline ? "md:grid-cols-[minmax(12rem,18rem)_auto_1fr]" : "lg:grid-cols-[minmax(12rem,16rem)_auto_1fr]"}`}>
+    <div className={`grid grid-cols-[minmax(0,1fr)] items-start gap-2 ${inline ? "md:grid-cols-[minmax(12rem,18rem)_auto_1fr]" : "lg:grid-cols-[minmax(12rem,16rem)_auto_1fr]"}`}>
       <div className={`rounded-lg px-3 py-2 font-mono text-[11px] ring-1 ${empty ? "bg-rose-500/5 ring-rose-500/25" : "bg-ink-950/60 ring-ink-850"}`}>
         <p className="flex items-center gap-2 text-[10px] text-ink-600 uppercase">
           service · {service.type}
@@ -153,7 +153,7 @@ function PodChip({ ip, pod, onSelect, excluded = false }: { ip: string; pod?: Po
       type="button"
       disabled={!pod}
       onClick={() => pod && onSelect({ kind: "pod", namespace: pod.namespace, name: pod.name })}
-      className={`flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left font-mono text-[11px] ring-1 ${
+      className={`flex min-h-11 w-full items-center gap-2 rounded-md px-2.5 py-1.5 md:min-h-0 text-left font-mono text-[11px] ring-1 ${
         excluded ? "border-dashed bg-transparent ring-rose-500/30" : "bg-ink-950/60 ring-ink-850"
       } enabled:hover:ring-ink-600`}
     >

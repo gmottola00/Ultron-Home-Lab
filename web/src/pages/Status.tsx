@@ -1,122 +1,119 @@
+import type { ReactNode } from "react";
+import { ChevronDown, ChevronLeft } from "lucide-react";
 import { useState } from "react";
+import { ActionButton, ActionLink, GlowDot, HudPage, LiveStamp, RefreshButton } from "../components/hud";
+import { UltronCore } from "../components/shell/UltronCore";
 import { AlertList } from "../components/status/AlertList";
-import { BracketTabs, GlowDot, HudButton, HudPage, HudPanel, LiveStamp, Quiet, Readouts, RefreshButton, type Readout } from "../components/hud";
-import { ErrorNote, Learn, Loading } from "../components/ui/primitives";
+import { ErrorNote, Learn } from "../components/ui/primitives";
 import { TONE } from "../components/ui/tone";
 import { consoleApi } from "../lib/console/api";
 import type { Problem, ProblemKind, StatusCounts } from "../lib/console/types";
-import { age } from "../lib/format";
+import { since } from "../lib/format";
 import { askJarvis } from "../lib/handoff";
 import { STATUS_MS, useStatus } from "../lib/hooks/useStatus";
-import { navigate } from "../lib/route";
-
-const TABS = ["problems", "alerts"] as const;
-type StatusTab = (typeof TABS)[number];
+import { href } from "../lib/route";
 
 const KIND_LABEL: Record<ProblemKind, string> = {
-  node: "node",
-  pod: "pod",
-  argo: "argocd",
-  alert: "alert",
-  event: "event",
-  gateway: "models",
-  approval: "approval",
+  node: "Node",
+  pod: "Pod",
+  argo: "ArgoCD",
+  alert: "Alert",
+  event: "Event",
+  gateway: "Models",
+  approval: "Approval",
 };
 
 /**
- * "Is everything fine?" — every source that can say no, in one list, worst first.
+ * "Is everything fine?" — answered by the eye before a word is read, then by
+ * every source that can say no, in one list, worst first.
  *
- * Each row opens the console view that shows the problem, and the ones the
- * agent can look into carry "Investigate": it renders the playbook for that
- * problem and opens it as a new chat. Nothing here runs a model by itself.
+ * Each problem opens the console view that shows it, and the ones the agent
+ * can look into carry "Ask Ultron": it renders the playbook for that problem
+ * and opens it as a new chat. Nothing here runs a model by itself.
  */
-export function Status({ tab: rawTab }: { tab?: string }) {
-  const tab: StatusTab = TABS.includes(rawTab as StatusTab) ? (rawTab as StatusTab) : "problems";
-  const { data, error, loading, refresh, refreshing } = useStatus();
+export function Status({ tab }: { tab?: string }) {
+  if (tab === "alerts") return <Alerts />;
+  return <Overview />;
+}
+
+function Overview() {
+  const { data, error, refresh, refreshing } = useStatus();
+  const problems = data?.problems ?? [];
+  // Data we can no longer confirm must not glow green.
+  const tone = !data || error ? "idle" : problems.some((p) => p.severity === "bad") ? "bad" : problems.length ? "warn" : "ok";
+  const headline = !data
+    ? error
+      ? "Can't reach the lab"
+      : "Looking at the lab"
+    : problems.length === 0
+      ? "All good"
+      : problems.length === 1
+        ? "1 problem"
+        : `${problems.length} problems`;
 
   return (
-    <HudPage
-      title="Status"
-      subtitle="Everything that wants a look, from every system. Investigate hands one to Ultron."
-      live={refreshing}
-      status={<LiveStamp error={Boolean(error)} every={STATUS_MS} at={data?.fetched_at} />}
-      actions={<RefreshButton onClick={refresh} refreshing={refreshing} />}
-    >
-      <BracketTabs
-        value={tab}
-        onChange={(next) => navigate("status", next === "problems" ? undefined : next)}
-        tabs={[
-          { id: "problems", label: "problems", count: data?.problems.length },
-          { id: "alerts", label: "alerts", count: data?.counts.alerts },
-        ]}
-      />
+    <div className="h-full overflow-y-auto">
+      <div className="relative mx-auto flex min-h-full max-w-3xl flex-col gap-6 px-4 pt-[max(env(safe-area-inset-top),1rem)] pb-6">
+        <div className="absolute top-[max(env(safe-area-inset-top),1rem)] right-4">
+          <RefreshButton onClick={refresh} refreshing={refreshing} />
+        </div>
+        <header className="flex flex-col items-center gap-4 pt-4 text-center">
+          <UltronCore size={136} tone={tone} />
+          <div>
+            <h1 className="font-display text-4xl leading-10 font-bold text-white">{headline}</h1>
+            <p className="mt-1">
+              <LiveStamp error={Boolean(error)} every={STATUS_MS} at={data?.fetched_at} />
+            </p>
+          </div>
+        </header>
 
-      {tab === "problems" && (
-        <>
-          {loading && <Loading label="asking the cluster, ArgoCD and Alertmanager…" />}
-          <ErrorNote errors={error} />
-          {data && <ErrorNote errors={Object.keys(data.errors).length ? data.errors : null} />}
-          {data && (
-            <>
-              <Readouts readouts={readouts(data.counts, data.problems.length)} />
-              <Problems problems={data.problems} />
-            </>
-          )}
-        </>
-      )}
+        <ErrorNote errors={data ? null : error} />
+        <Learn topic="events" />
+        {problems.length > 0 && (
+          <ul className="space-y-3">
+            {problems.map((p, index) => (
+              <ProblemCard key={p.id} problem={p} first={index === 0} />
+            ))}
+          </ul>
+        )}
+        {data && Object.keys(data.errors).length > 0 && (
+          <div className="space-y-2">
+            <p className="text-sm text-ink-400">These sources did not answer, so something may be missing:</p>
+            <ErrorNote errors={data.errors} />
+          </div>
+        )}
 
-      {tab === "alerts" && <AlertList />}
-    </HudPage>
+        {data && <Systems counts={data.counts} />}
+      </div>
+    </div>
   );
 }
 
-function readouts(c: StatusCounts, problems: number): Readout[] {
-  return [
-    { label: "problems", value: problems, sub: problems ? "worst first, below" : "all good", tone: problems ? "warn" : "ok" },
-    {
-      label: "nodes ready",
-      value: `${c.nodes_ready}/${c.nodes}`,
-      sub: c.gpu_up === null ? "" : c.gpu_up ? "gpu host on" : "gpu host off",
-      tone: c.nodes_ready === c.nodes ? "ok" : "bad",
-    },
-    { label: "pods not ready", value: c.unhealthy_pods, sub: "", tone: c.unhealthy_pods ? "warn" : "ok" },
-    {
-      label: "argocd",
-      value: `${c.argo_apps - c.argo_unhealthy}/${c.argo_apps}`,
-      sub: "synced · healthy",
-      tone: c.argo_unhealthy ? "warn" : "ok",
-    },
-    { label: "alerts", value: c.alerts, sub: c.approvals ? `${c.approvals} approvals waiting` : "", tone: c.alerts ? "warn" : "ok" },
+function Systems({ counts: c }: { counts: StatusCounts }) {
+  const cells: { label: string; value: ReactNode; tone: keyof typeof TONE; to: string }[] = [
+    { label: "Nodes", value: `${c.nodes_ready}/${c.nodes}`, tone: c.nodes_ready === c.nodes ? "ok" : "bad", to: href("cluster", "nodes") },
+    { label: "Pods", value: c.unhealthy_pods ? `${c.pods - c.unhealthy_pods}/${c.pods}` : c.pods, tone: c.unhealthy_pods ? "warn" : "ok", to: href("cluster", "pods") },
+    { label: "ArgoCD", value: `${c.argo_apps - c.argo_unhealthy}/${c.argo_apps}`, tone: c.argo_unhealthy ? "warn" : "ok", to: href("delivery") },
+    { label: "Alerts", value: c.alerts, tone: c.alerts ? "warn" : "ok", to: href("status", "alerts") },
+    ...(c.gpu_up === null ? [] : [{ label: "GPU", value: c.gpu_up ? "On" : "Off", tone: c.gpu_up ? ("ok" as const) : ("idle" as const), to: href("settings") }]),
   ];
-}
-
-function Problems({ problems }: { problems: Problem[] }) {
-  if (problems.length === 0) {
-    return (
-      <HudPanel title="All good">
-        <Quiet>
-          Every node and pod is ready, every ArgoCD app is Synced and Healthy, nothing is firing, no recent warnings and no run is
-          waiting for you.
-        </Quiet>
-      </HudPanel>
-    );
-  }
   return (
-    <HudPanel title="Problems" note={problems.length} flush>
-      <Learn topic="events" className="mx-3 mt-3 sm:mx-5" />
-      <ul className="divide-y divide-ink-850">
-        {problems.map((p) => (
-          <ProblemRow key={p.id} problem={p} />
-        ))}
-      </ul>
-    </HudPanel>
+    <nav aria-label="Systems" className="mt-auto flex justify-between gap-2 border-t border-ink-850 pt-3">
+      {cells.map((cell) => (
+        <a key={cell.label} href={cell.to} className="flex min-h-12 flex-col justify-center">
+          <span className={`font-display text-2xl leading-7 font-bold ${TONE[cell.tone].text}`}>{cell.value}</span>
+          <span className="text-sm text-ink-400">{cell.label}</span>
+        </a>
+      ))}
+    </nav>
   );
 }
 
-function ProblemRow({ problem: p }: { problem: Problem }) {
+/** Closed, a problem is one tap high; the worst one starts open, with what to do about it. */
+function ProblemCard({ problem: p, first }: { problem: Problem; first: boolean }) {
+  const [open, setOpen] = useState(first);
   const [preparing, setPreparing] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const tone = p.severity;
 
   async function investigate() {
     setPreparing(true);
@@ -124,36 +121,52 @@ function ProblemRow({ problem: p }: { problem: Problem }) {
     try {
       askJarvis((await consoleApi.statusBrief(p)).prompt);
     } catch (reason: unknown) {
-      setPreparing(false);
       setFailure(reason instanceof Error ? reason.message : String(reason));
     }
+    setPreparing(false);
   }
 
   return (
-    <li className={`flex flex-wrap items-center gap-x-4 gap-y-2 border-l-2 px-4 sm:px-5 py-3 ${tone === "bad" ? "border-l-rose-400" : "border-l-amber-400"}`}>
-      <GlowDot tone={tone} pulse={tone === "bad"} />
-      <span className="w-16 shrink-0 font-mono text-[10px] tracking-[0.15em] text-ink-600 uppercase">{KIND_LABEL[p.kind]}</span>
-      <div className="min-w-0 flex-1 basis-52">
-        <p className={`text-sm [overflow-wrap:anywhere] ${TONE[tone].text}`}>{p.title}</p>
-        <p className="mt-0.5 font-mono text-[11px] [overflow-wrap:anywhere] text-ink-500">
-          {p.namespace && <span className="text-ink-600">{p.namespace} · </span>}
-          {p.detail}
-          {p.since && <span className="text-ink-600"> · {age((Date.now() - Date.parse(p.since)) / 1000)}</span>}
-        </p>
-        {failure && <p className="mt-1 font-mono text-[10px] text-rose-300">{failure}</p>}
-      </div>
-      <span className="ml-auto flex shrink-0 items-center gap-2">
-        {p.link && (
-          <a href={p.link} className="font-mono text-[11px] text-sky-300 hover:text-sky-200">
-            open →
-          </a>
-        )}
-        {p.investigable && (
-          <HudButton variant="action" onClick={investigate} disabled={preparing}>
-            {preparing ? "preparing…" : "› investigate"}
-          </HudButton>
-        )}
-      </span>
+    <li className={p.severity === "bad" ? "hud-alarm" : "hud-caution"}>
+      <button type="button" aria-expanded={open} onClick={() => setOpen((o) => !o)} className="flex min-h-16 w-full items-center gap-3 px-4 py-3 text-left">
+        <GlowDot tone={p.severity} pulse={p.severity === "bad"} />
+        <span className="min-w-0 flex-1">
+          <span className="block text-[17px] leading-6 font-semibold [overflow-wrap:anywhere] text-white">{p.title}</span>
+          <span className="block text-sm text-ink-400">
+            {[KIND_LABEL[p.kind], p.namespace, p.since && `${since(p.since)} ago`].filter(Boolean).join(" · ")}
+          </span>
+        </span>
+        <ChevronDown aria-hidden className={`size-5 shrink-0 text-ink-400 transition-transform ${open ? "rotate-180" : ""}`} />
+      </button>
+      {open && (
+        <div className="space-y-3 px-4 pb-4">
+          {p.detail && <p className="text-sm leading-5 [overflow-wrap:anywhere] text-ink-300">{p.detail}</p>}
+          {failure && <p className="text-sm text-rose-300">{failure}</p>}
+          <div className="flex gap-2 *:flex-1 sm:*:flex-none">
+            {p.investigable && (
+              <ActionButton look="primary" onClick={() => void investigate()} disabled={preparing}>
+                {preparing ? "Preparing…" : "Ask Ultron"}
+              </ActionButton>
+            )}
+            {p.link && <ActionLink href={p.link}>{p.kind === "approval" ? "Review it" : p.link.includes("/logs") ? "See logs" : "Open"}</ActionLink>}
+          </div>
+        </div>
+      )}
     </li>
+  );
+}
+
+function Alerts() {
+  return (
+    <HudPage
+      title="Alerts"
+      back={
+        <a href={href("status")} aria-label="Back to status" className="grid size-12 shrink-0 place-items-center border border-ink-800 text-ink-200 hover:border-ink-700 md:size-10">
+          <ChevronLeft className="size-5" />
+        </a>
+      }
+    >
+      <AlertList />
+    </HudPage>
   );
 }

@@ -13,7 +13,7 @@ const Context = createContext<Polled<StatusView> | null>(null);
  * the sidebar badges count from it, so opening the page costs no extra request.
  */
 export function StatusProvider({ children }: { children: ReactNode }) {
-  const status = usePolling(consoleApi.status, STATUS_MS);
+  const status = usePolling(consoleApi.status, STATUS_MS, null, { cache: "status" });
   return <Context.Provider value={status}>{children}</Context.Provider>;
 }
 

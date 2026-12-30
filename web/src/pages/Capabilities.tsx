@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BracketTabs, GlowDot, HudCard, HudPage, HudPanel, Leader, LiveStamp, Quiet, Readouts, RefreshButton, type Readout } from "../components/hud";
+import { ChipTabs, GlowDot, HudCard, HudPage, HudPanel, Leader, LiveStamp, Quiet, Readouts, RefreshButton, type Readout } from "../components/hud";
 import { RISK_TONE } from "../components/runs/status";
 import { Drawer } from "../components/ui/Drawer";
 import { ErrorNote, Loading } from "../components/ui/primitives";
@@ -48,10 +48,10 @@ export function Capabilities() {
       subtitle="Every tool the model is given, what the gate does with it, and how often it is called."
       live={refreshing}
       status={
-        <>
+        <span className="flex flex-wrap gap-x-3">
           <LiveStamp error={Boolean(error)} every={POLL_MS} />
-          {data && <span className="font-mono text-[11px] text-ink-500">/api/capabilities · usage from audit log, {data.usage_days}d</span>}
-        </>
+          {data && <span className="hidden md:inline font-mono text-[11px] text-ink-500">/api/capabilities · usage from audit log, {data.usage_days}d</span>}
+        </span>
       }
       actions={<RefreshButton onClick={refresh} refreshing={refreshing} />}
     >
@@ -64,7 +64,7 @@ export function Capabilities() {
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
             <span className="font-mono text-[10px] font-medium tracking-[0.2em] text-ink-600">RISK</span>
-            <BracketTabs
+            <ChipTabs
               tabs={[
                 { id: "all" as Filter, label: "all", count: all.length },
                 ...RISKS.map((risk) => ({ id: risk as Filter, label: risk, count: count(risk) })),

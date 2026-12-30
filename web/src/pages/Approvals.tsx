@@ -1,3 +1,4 @@
+import { HoldButton } from "../components/approval/HoldButton";
 import { useState } from "react";
 import {
   AlertPanel,
@@ -64,10 +65,10 @@ export function Approvals() {
       subtitle="The gate. Destructive calls wait here, suspended on disk, until you decide."
       live={refreshing}
       status={
-        <>
+        <span className="flex flex-wrap gap-x-3">
           <LiveStamp error={Boolean(error)} every={POLL_MS} />
-          {data && <span className="font-mono text-[11px] text-ink-500">checkpointer · {data.durable ? "postgres" : "in-memory"}</span>}
-        </>
+          {data && <span className="hidden md:inline font-mono text-[11px] text-ink-500">checkpointer · {data.durable ? "postgres" : "in-memory"}</span>}
+        </span>
       }
       actions={<RefreshButton onClick={refresh} refreshing={refreshing} />}
     >
@@ -209,14 +210,9 @@ function GateCard({ wait, onDecided }: { wait: Waiting; onDecided: () => void })
         <HudButton variant="ghost" className="ml-auto" disabled={busy !== null} onClick={() => decide(false)}>
           {busy === "decline" ? "declining…" : "decline"}
         </HudButton>
-        <button
-          type="button"
-          disabled={busy !== null}
-          onClick={() => decide(true)}
-          className="border border-ultron-500 bg-ultron-600 px-4 py-1.5 font-display text-xs font-bold tracking-[0.2em] text-white uppercase shadow-[0_0_12px] shadow-ultron-500/40 hover:bg-ultron-500 disabled:opacity-50"
-        >
-          {busy === "approve" ? "running…" : "approve"}
-        </button>
+        <div className="w-full sm:w-64">
+          <HoldButton label="Hold to approve" busy={busy !== null} onConfirm={() => decide(true)} />
+        </div>
       </div>
     </ToneCard>
   );

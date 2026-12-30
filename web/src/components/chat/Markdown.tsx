@@ -90,7 +90,7 @@ const COMPONENTS: Components = {
 /** Assistant text, rendered: GitHub-flavoured markdown with highlighted code. */
 export function Markdown({ text }: { text: string }) {
   return (
-    <div className="text-sm text-ink-200 [overflow-wrap:anywhere]">
+    <div className="text-base text-ink-200 md:text-sm [overflow-wrap:anywhere]">
       <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[[rehypeHighlight, { detect: false }]]} components={COMPONENTS}>
         {text}
       </ReactMarkdown>

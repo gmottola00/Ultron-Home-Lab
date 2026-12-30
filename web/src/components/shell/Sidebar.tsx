@@ -2,6 +2,7 @@ import {
   Bell,
   GraduationCap,
   HeartPulse,
+  Menu,
   MessageSquare,
   PanelLeftClose,
   PanelLeftOpen,
@@ -12,6 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { useState } from "react";
+import { useChat } from "../../lib/hooks/useChat";
 import { useLearnMode } from "../../lib/hooks/useLearnMode";
 import { PushSheet } from "../push/PushSheet";
 import { UltronCore } from "./UltronCore";
@@ -28,6 +30,7 @@ export const ICONS = {
   delivery: Rocket,
   jarvis: MessageSquare,
   settings: Settings,
+  more: Menu,
 } satisfies Record<string, LucideIcon>;
 
 const COLLAPSED_KEY = "jarvis.sidebar";
@@ -43,7 +46,7 @@ function storedCollapsed(): boolean {
 /**
  * The left rail: four questions — is everything fine, what runs, what ships,
  * ask Ultron — and settings in the footer. Collapsed it is icons only. A
- * phone gets a slim top bar here and the sections in the bottom `TabBar`.
+ * phone has the bottom `TabBar` instead.
  */
 export function Sidebar<T extends string>({
   items,
@@ -61,12 +64,13 @@ export function Sidebar<T extends string>({
   badges?: Partial<Record<T, { count: number; tone: "bad" | "warn" }>>;
   /** The footer entry for models, the GPU host and the budget. */
   settings: { active: boolean; onSelect: () => void };
-  /** Start a conversation from scratch. */
+  /** After a new conversation has started: go to it. */
   onNewChat: () => void;
 }) {
   const [collapsed, setCollapsed] = useState(storedCollapsed);
   const [pushOpen, setPushOpen] = useState(false);
   const learn = useLearnMode();
+  const { newChat } = useChat();
 
   function toggleCollapsed() {
     setCollapsed((current) => {
@@ -94,7 +98,10 @@ export function Sidebar<T extends string>({
       <button
         type="button"
         title={narrow ? "New chat" : undefined}
-        onClick={() => onNewChat()}
+        onClick={() => {
+          newChat();
+          onNewChat();
+        }}
         className={`mb-3 flex w-full items-center gap-3 border border-ultron-800 bg-ultron-500/5 py-2 text-ultron-300 transition hover:border-ultron-500 hover:bg-ultron-500/15 hover:shadow-[0_0_14px_-4px_var(--color-ultron-500)] ${
           narrow ? "justify-center px-0" : "px-2.5"
         }`}
@@ -194,42 +201,6 @@ export function Sidebar<T extends string>({
 
   return (
     <>
-      {/* Phone: a top bar with the brand and the quick actions; the sections are in the bottom tab bar. */}
-      {/* Installed on an iPhone the page runs under the status bar: pad past it. */}
-      <div className="flex shrink-0 items-center gap-2.5 border-b border-ink-850 bg-ink-950 pt-[max(env(safe-area-inset-top),0.75rem)] pr-[max(env(safe-area-inset-right),0.5rem)] pb-2 pl-[max(env(safe-area-inset-left),1rem)] md:hidden">
-        <UltronCore size={22} />
-        <span className="glow-red font-display text-lg font-bold tracking-[0.3em] text-ultron-400">ULTRON</span>
-        <div className="ml-auto flex items-center">
-          <button
-            type="button"
-            aria-label="New chat"
-            onClick={onNewChat}
-            className="grid size-10 place-items-center rounded-full text-ultron-300 transition active:scale-90 active:bg-ultron-500/15"
-          >
-            <SquarePen className="size-5" />
-          </button>
-          <button
-            type="button"
-            aria-label="Learn mode"
-            aria-pressed={learn.on}
-            onClick={learn.toggle}
-            className={`grid size-10 place-items-center rounded-full transition active:scale-90 active:bg-ink-850 ${
-              learn.on ? "text-cyan-300" : "text-ink-400"
-            }`}
-          >
-            <GraduationCap className="size-5" />
-          </button>
-          <button
-            type="button"
-            aria-label="Notifications"
-            onClick={() => setPushOpen(true)}
-            className="grid size-10 place-items-center rounded-full text-ink-400 transition active:scale-90 active:bg-ink-850"
-          >
-            <Bell className="size-5" />
-          </button>
-        </div>
-      </div>
-
       {/* Desktop: a rail that collapses to icons. */}
       <aside
         className={`hidden shrink-0 border-r border-ink-850 bg-ink-950 transition-[width] duration-200 md:block ${

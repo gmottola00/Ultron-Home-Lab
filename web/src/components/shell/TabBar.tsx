@@ -1,9 +1,10 @@
 import type { NavItem } from "./Sidebar";
+import { UltronCore } from "./UltronCore";
 
 /**
- * The phone's navigation: one tab per section, settings included, at the
- * bottom where a thumb reaches. It sits in the layout flow (not fixed), so
- * the page above it — the chat composer included — is never covered.
+ * The phone's navigation: one tab per section, at the bottom where a
+ * thumb reaches, with the agent as the eye in the middle. It sits in the
+ * layout flow (not fixed), so the page above it is never covered.
  */
 export function TabBar<T extends string>({
   items,
@@ -35,7 +36,7 @@ export function TabBar<T extends string>({
           style={{
             width: `${100 / items.length}%`,
             transform: `translateX(${Math.max(index, 0) * 100}%)`,
-            opacity: index < 0 ? 0 : 1,
+            opacity: index < 0 || active === "jarvis" ? 0 : 1,
           }}
         >
           <span className="h-8 w-12 rounded-full border border-ultron-700/70 bg-ultron-500/15 shadow-[0_0_14px_-3px_var(--color-ultron-500)]" />
@@ -43,6 +44,23 @@ export function TabBar<T extends string>({
         {items.map(({ id, label, icon: Icon }) => {
           const current = id === active;
           const badge = badges[id];
+          if (id === "jarvis") {
+            return (
+              <button
+                key={id}
+                type="button"
+                aria-label={badge ? `Ultron, ${badge.count} waiting for you` : "Ultron"}
+                aria-current={current ? "page" : undefined}
+                onClick={() => onSelect(id)}
+                className="relative flex justify-center transition-transform active:scale-95"
+              >
+                <span className="absolute -top-4">
+                  <UltronCore size={64} />
+                  {badge && <Badge {...badge} className="top-0 right-0" />}
+                </span>
+              </button>
+            );
+          }
           return (
             <button
               key={id}
@@ -59,22 +77,26 @@ export function TabBar<T extends string>({
                   className={`size-5 ${current ? "tab-bump drop-shadow-[0_0_6px_var(--color-ultron-500)]" : ""}`}
                   strokeWidth={current ? 2.1 : 1.6}
                 />
-                {badge && badge.count > 0 && (
-                  <span
-                    aria-label={`${badge.count} need attention`}
-                    className={`absolute -top-0.5 right-0.5 grid h-4 min-w-4 place-items-center rounded-full px-1 font-mono text-[10px] leading-none font-semibold ${
-                      badge.tone === "bad" ? "bg-rose-500 text-white" : "bg-amber-400 text-ink-950"
-                    }`}
-                  >
-                    {badge.count > 9 ? "9+" : badge.count}
-                  </span>
-                )}
+                {badge && badge.count > 0 && <Badge {...badge} className="-top-0.5 right-0.5" />}
               </span>
-              <span className="font-display text-[11px] leading-none font-semibold tracking-[0.12em] uppercase">{label}</span>
+              <span className="font-display text-sm leading-none font-semibold tracking-[0.04em] capitalize">{label}</span>
             </button>
           );
         })}
       </div>
     </nav>
+  );
+}
+
+function Badge({ count, tone, className }: { count: number; tone: "bad" | "warn"; className: string }) {
+  return (
+    <span
+      aria-hidden
+      className={`absolute grid h-5 min-w-5 place-items-center rounded-full px-1 text-xs leading-none font-semibold ${
+        tone === "bad" ? "bg-rose-400" : "bg-amber-400"
+      } text-ink-950 ${className}`}
+    >
+      {count > 9 ? "9+" : count}
+    </span>
   );
 }
