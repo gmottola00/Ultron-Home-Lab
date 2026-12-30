@@ -277,6 +277,7 @@ async def status(svc: Services = Depends(services)) -> StatusView:
     llm = await llm_task
     nodes, apps, alerts, events = nodes or [], apps or [], alerts or [], events or []
     live_pods = None if pods is None else {f"{p.namespace}/Pod/{p.name}" for p in pods}
+    total_pods = len(pods or [])
     pods = [p for p in pods or [] if _needs_look(p)]
     pending = svc.audit.pending()
 
@@ -304,6 +305,7 @@ async def status(svc: Services = Depends(services)) -> StatusView:
     counts = StatusCounts(
         nodes=len(nodes),
         nodes_ready=sum(n.ready for n in nodes),
+        pods=total_pods,
         unhealthy_pods=len(pods),
         argo_apps=len(apps),
         argo_unhealthy=sum(1 for a in apps if a.sync != "Synced" or a.health != "Healthy"),

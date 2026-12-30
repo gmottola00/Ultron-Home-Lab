@@ -3,16 +3,18 @@
  *
  * The console pages look; the agent page acts. When a button on a console page
  * ("Investigate") wants the agent to take over, it leaves the prompt here and
- * switches tab. The dashboard picks it up on mount, opens a fresh session and
- * sends it, so the investigation is its own conversation rather than a tangent
+ * switches tab. The chat provider picks it up, opens a fresh session and sends it, so the investigation is its own conversation rather than a tangent
  * in whatever was open before.
  *
- * sessionStorage, not state: the tabs unmount each other, and a reload in
- * between should not lose the click. The entry is removed only when the message
- * is actually sent, which keeps React StrictMode's double mount from eating it.
+ * sessionStorage, not state: a reload in between should not lose the click. The
+ * entry is removed only when the message is actually sent, which keeps React
+ * StrictMode's double mount from eating it.
  */
 
 const KEY = "jarvis.handoff";
+
+/** Fired on `window` when a prompt is waiting. */
+export const HANDOFF_EVENT = "ultron:handoff";
 
 export function askJarvis(prompt: string): void {
   try {
@@ -21,6 +23,7 @@ export function askJarvis(prompt: string): void {
     /* blocked storage: the tab still switches, the prompt is lost */
   }
   window.location.hash = "jarvis";
+  window.dispatchEvent(new Event(HANDOFF_EVENT));
 }
 
 export function pendingHandoff(): string | null {

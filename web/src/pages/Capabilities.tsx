@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { BracketTabs, GlowDot, HudCard, HudPage, HudPanel, Leader, LiveStamp, Quiet, Readouts, RefreshButton, type Readout } from "../components/hud";
+import { ChipTabs, GlowDot, HudCard, HudPage, HudPanel, Leader, LiveStamp, Quiet, Readouts, RefreshButton, type Readout } from "../components/hud";
 import { RISK_TONE } from "../components/runs/status";
 import { Drawer } from "../components/ui/Drawer";
 import { ErrorNote, Loading } from "../components/ui/primitives";
@@ -46,12 +46,11 @@ export function Capabilities() {
     <HudPage
       title="Capabilities"
       subtitle="Every tool the model is given, what the gate does with it, and how often it is called."
-      live={refreshing}
       status={
-        <>
+        <span className="flex flex-wrap gap-x-3">
           <LiveStamp error={Boolean(error)} every={POLL_MS} />
-          {data && <span className="font-mono text-[11px] text-ink-500">/api/capabilities · usage from audit log, {data.usage_days}d</span>}
-        </>
+          {data && <span className="hidden md:inline font-mono text-[11px] text-ink-500">/api/capabilities · usage from audit log, {data.usage_days}d</span>}
+        </span>
       }
       actions={<RefreshButton onClick={refresh} refreshing={refreshing} />}
     >
@@ -63,8 +62,8 @@ export function Capabilities() {
           <Readouts readouts={readouts(data, all, count)} />
 
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <span className="font-mono text-[10px] font-medium tracking-[0.2em] text-ink-600">RISK</span>
-            <BracketTabs
+            <span className="text-[10px] text-ink-500">Risk</span>
+            <ChipTabs
               tabs={[
                 { id: "all" as Filter, label: "all", count: all.length },
                 ...RISKS.map((risk) => ({ id: risk as Filter, label: risk, count: count(risk) })),
@@ -72,7 +71,7 @@ export function Capabilities() {
               value={filter}
               onChange={setFilter}
             />
-            <span className="hidden font-mono text-[11px] text-ink-600 sm:ml-auto sm:inline">select a tool to see its parameters</span>
+            <span className="hidden font-mono text-[11px] text-ink-500 sm:ml-auto sm:inline">select a tool to see its parameters</span>
           </div>
 
           <div className="grid items-start gap-4 xl:grid-cols-[minmax(0,1fr)_24rem]">
@@ -93,15 +92,15 @@ export function Capabilities() {
                     flush
                   >
                     {source?.about && <p className="px-4 sm:px-5 pt-2.5 text-xs text-ink-500">{source.about}.</p>}
-                    <div className={`${COLUMNS} px-4 pt-2 pb-1.5 font-mono sm:px-5 text-[9.5px] font-medium tracking-[0.18em] text-ink-600`}>
-                      <span>TOOL</span>
-                      <span>RISK</span>
+                    <div className={`${COLUMNS} px-4 pt-2 pb-1.5 sm:px-5 text-[9.5px] text-ink-500`}>
+                      <span>Tool</span>
+                      <span>Risk</span>
                       <span className="text-right lg:text-left">
                         <span className="lg:hidden">{data.usage_days}D</span>
-                        <span className="hidden lg:inline">CALLS {data.usage_days}D</span>
+                        <span className="hidden lg:inline">Calls {data.usage_days}D</span>
                       </span>
-                      <span className="hidden text-right lg:block">ERR</span>
-                      <span className="hidden text-right lg:block">P50</span>
+                      <span className="hidden text-right lg:block">Errors</span>
+                      <span className="hidden text-right lg:block">p50</span>
                     </div>
                     {shown.map((tool) => (
                       <ToolRow
@@ -169,7 +168,7 @@ function readouts(data: Caps, all: ToolInfo[], count: (risk: RiskLevel) => numbe
 function RiskChip({ risk }: { risk: RiskLevel }) {
   return (
     <span
-      className={`justify-self-start border px-1.5 py-px font-mono text-[10px] font-medium tracking-[0.12em] uppercase ${TONE[RISK_TONE[risk]].text} ${
+      className={`justify-self-start rounded-full border px-2.5 text-[10px] leading-6 font-medium first-letter:uppercase ${TONE[RISK_TONE[risk]].text} ${
         risk === "destructive" ? "border-rose-400/50" : "border-ink-800"
       }`}
     >
@@ -205,7 +204,7 @@ function ToolRow({
     >
       <span className="flex min-w-0 flex-col gap-0.5">
         <span className="font-mono text-[13px] font-medium text-ink-200">{verb(tool.name)}</span>
-        <span className="line-clamp-2 text-[11.5px] text-ink-600 md:line-clamp-none md:truncate" title={tool.description}>
+        <span className="line-clamp-2 text-[11.5px] text-ink-500 md:line-clamp-none md:truncate" title={tool.description}>
           {tool.description}
         </span>
       </span>
@@ -216,7 +215,7 @@ function ToolRow({
         </span>
         <span className="ml-auto w-7 text-right font-mono text-xs text-ink-300">{usage.calls}</span>
       </span>
-      <span className={`hidden text-right font-mono text-xs lg:block ${usage.errors ? "text-amber-300" : "text-ink-700"}`}>{usage.errors}</span>
+      <span className={`hidden text-right font-mono text-xs lg:block ${usage.errors ? "text-amber-300" : "text-ink-500"}`}>{usage.errors}</span>
       <span className="hidden text-right font-mono text-xs text-ink-500 lg:block">{usage.calls ? elapsed(usage.p50_ms) : "—"}</span>
     </button>
   );
@@ -247,13 +246,13 @@ function ToolDetail({ tool, usage, policy, days }: { tool: ToolInfo; usage: Tool
 
   return (
     <HudCard eyebrow={`tool · ${ns}`} title={verb(tool.name)}>
-      <div className="flex flex-col gap-2.5 border-b border-ultron-500/15 px-4 pt-1 pb-4 sm:px-6">
+      <div className="flex flex-col gap-2.5 border-b border-white/6 px-4 pt-1 pb-4 sm:px-6">
         <span className="font-mono text-xs [overflow-wrap:anywhere] text-ink-500">{tool.name}</span>
         <p className="text-[13px] leading-normal text-pretty text-ink-400">{tool.description}</p>
       </div>
 
       <div
-        className={`flex items-start gap-3 border-b border-ultron-500/15 px-4 py-3.5 sm:px-6 ${
+        className={`flex items-start gap-3 border-b border-white/6 px-4 py-3.5 sm:px-6 ${
           tool.risk === "read" ? "" : TONE[RISK_TONE[tool.risk]].soft.split(" ")[0]
         }`}
       >
@@ -264,8 +263,8 @@ function ToolDetail({ tool, usage, policy, days }: { tool: ToolInfo; usage: Tool
       </div>
 
       <div className="flex items-center gap-2.5 px-4 pt-3.5 pb-1.5 sm:px-6">
-        <span className="font-mono text-[10px] font-medium tracking-[0.2em] text-ink-600">PARAMETERS</span>
-        {params.length > 0 && <span className="ml-auto font-mono text-[11px] text-ink-700">{params.length} · schema from docstring</span>}
+        <span className="text-[10px] text-ink-500">Parameters</span>
+        {params.length > 0 && <span className="ml-auto font-mono text-[11px] text-ink-500">{params.length} · schema from docstring</span>}
       </div>
       {params.length === 0 ? (
         <div className="px-4 pt-1 pb-3.5 sm:px-6">
@@ -275,11 +274,11 @@ function ToolDetail({ tool, usage, policy, days }: { tool: ToolInfo; usage: Tool
         params.map(([name, prop]) => {
           const req = required.has(name) ? "required" : prop.default !== undefined ? `default: ${String(prop.default)}` : "optional";
           return (
-            <div key={name} className="flex flex-col gap-1 border-t border-ink-850 px-4 py-2.5 sm:px-6">
+            <div key={name} className="flex flex-col gap-1 border-t border-white/6 px-4 py-2.5 sm:px-6">
               <p className="flex items-baseline gap-2 font-mono text-xs">
                 <span className="text-ink-200">{name}</span>
                 <span className="min-w-0 [overflow-wrap:anywhere] text-ink-500">{typeOf(prop)}</span>
-                <span className={`ml-auto shrink-0 text-[11px] ${required.has(name) ? "text-ultron-300" : "text-ink-600"}`}>{req}</span>
+                <span className={`ml-auto shrink-0 text-[11px] ${required.has(name) ? "text-ultron-300" : "text-ink-500"}`}>{req}</span>
               </p>
               {prop.description && <span className="text-xs leading-snug text-pretty text-ink-500">{prop.description}</span>}
             </div>
@@ -287,14 +286,14 @@ function ToolDetail({ tool, usage, policy, days }: { tool: ToolInfo; usage: Tool
         })
       )}
 
-      <div className="border-t border-ultron-500/15 px-4 pt-3.5 pb-1.5 font-mono sm:px-6 text-[10px] font-medium tracking-[0.2em] text-ink-600">
-        USAGE · {days} DAYS
+      <div className="border-t border-white/6 px-4 pt-3.5 pb-1.5 sm:px-6 text-[10px] text-ink-500">
+        Usage · {days} days
       </div>
       <div className="grid grid-cols-3 gap-2 px-4 pt-1 pb-5 sm:px-6">
         <Figure value={usage.calls} label="calls" />
         <Figure value={usage.errors} label="errors" className={usage.errors ? "text-amber-300" : "text-ink-200"} />
         <Figure value={usage.calls ? elapsed(usage.p50_ms) : "—"} label="p50" />
-        <span className="col-span-full mt-1.5 font-mono text-[11px] text-ink-600">
+        <span className="col-span-full mt-1.5 font-mono text-[11px] text-ink-500">
           last call · {usage.last_at ? stamp(usage.last_at) : "never"}
         </span>
       </div>
@@ -306,7 +305,7 @@ function Figure({ value, label, className = "text-ink-200" }: { value: number | 
   return (
     <div className="flex flex-col gap-0.5">
       <span className={`font-display text-[26px] leading-none font-bold ${className}`}>{value}</span>
-      <span className="font-mono text-[10.5px] text-ink-600">{label}</span>
+      <span className="font-mono text-[10.5px] text-ink-500">{label}</span>
     </div>
   );
 }

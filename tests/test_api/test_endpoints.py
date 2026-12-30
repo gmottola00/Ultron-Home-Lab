@@ -537,3 +537,29 @@ class TestGateway:
         failing = problems["gateway:failures:local/qwen3-14b"]
         assert "6/7" in failing["title"]
         assert "gateway:failures:claude-opus-5" not in problems  # 1/31 is noise
+
+
+class TestDeliveryCache:
+    async def test_a_second_load_asks_github_nothing(self, client: httpx.AsyncClient, monkeypatch: Any) -> None:
+        from jarvis.tools.ghcr.fake import FakeGHCRClient
+
+        asked: list[str] = []
+        original = FakeGHCRClient.sha_tags
+
+        async def counted(self: Any, image: str, *, limit: int = 30) -> Any:
+            asked.append(image)
+            return await original(self, image, limit=limit)
+
+        monkeypatch.setattr(FakeGHCRClient, "sha_tags", counted)
+        first = (await client.get("/api/delivery/overview")).json()
+        once = len(asked)
+        second = (await client.get("/api/delivery/overview")).json()
+
+        assert once > 0 and len(asked) == once
+        assert second["apps"] == first["apps"]
+        await client.get("/api/delivery/overview", params={"refresh": "true"})
+        assert len(asked) == 2 * once
+
+    async def test_apps_carry_their_pods(self, client: httpx.AsyncClient) -> None:
+        apps = {a["name"]: a for a in (await client.get("/api/delivery/overview")).json()["apps"]}
+        assert (apps["tickup"]["pods_ready"], apps["tickup"]["pods_desired"]) == (1, 2)

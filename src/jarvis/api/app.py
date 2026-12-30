@@ -10,6 +10,7 @@ in-memory checkpointer. Starting degraded and saying so beats refusing to boot.
 
 from __future__ import annotations
 
+import asyncio
 from contextlib import AsyncExitStack, asynccontextmanager
 from pathlib import Path
 from typing import Any, AsyncIterator
@@ -133,7 +134,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             durable=app.state.services.durable,
             notify=notifier.available,
         )
+        # Not awaited: the app answers at once, the cache fills behind it.
+        warming = asyncio.create_task(delivery.warm(app.state.services)) if not settings.fake_tools else None
         yield
+        if warming is not None:
+            warming.cancel()
+            await asyncio.gather(warming, return_exceptions=True)
+        await delivery.cache.aclose()
         if runner is not None:
             await runner.aclose()
 

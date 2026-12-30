@@ -10,8 +10,8 @@ const KIND_SHORT = { Deployment: "deploy", StatefulSet: "sts", DaemonSet: "ds" }
 /** Deployments, StatefulSets and DaemonSets in one list — the things you actually write. */
 export function WorkloadTable({ workloads, onSelect }: { workloads: WorkloadSummary[]; onSelect: Select }) {
   const columns: Column<WorkloadSummary>[] = [
-    { key: "ns", header: "namespace", cell: (w) => <span className="text-ink-600">{w.namespace}</span> },
-    { key: "kind", header: "kind", cell: (w) => <span className="text-ink-600">{KIND_SHORT[w.kind]}</span> },
+    { key: "ns", header: "namespace", cell: (w) => <span className="text-ink-500">{w.namespace}</span> },
+    { key: "kind", header: "kind", cell: (w) => <span className="text-ink-500">{KIND_SHORT[w.kind]}</span> },
     { key: "name", header: "name", card: "title", cell: (w) => <span className="text-ink-200">{w.name}</span> },
     {
       key: "ready",
@@ -34,7 +34,7 @@ export function WorkloadTable({ workloads, onSelect }: { workloads: WorkloadSumm
       key: "images",
       header: "images",
       cell: (w) => (
-        <span className="text-ink-600">
+        <span className="text-ink-500">
           {w.images.map((image) => {
             const { name, tag } = splitImage(image);
             return (

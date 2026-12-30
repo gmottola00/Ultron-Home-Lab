@@ -26,7 +26,7 @@ export function EventFeed({
           <li key={`${event.object}-${event.reason}-${event.at}-${index}`} className="py-2 first:pt-0 last:pb-0">
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone={warning ? "warn" : "idle"}>{event.reason}</Badge>
-              {showNamespace && <span className="font-mono text-[10px] text-ink-600">{event.namespace}</span>}
+              {showNamespace && <span className="font-mono text-[10px] text-ink-500">{event.namespace}</span>}
               {onObject ? (
                 <button
                   type="button"
@@ -38,15 +38,15 @@ export function EventFeed({
               ) : (
                 <span className="truncate font-mono text-[11px] text-ink-200">{event.object}</span>
               )}
-              <span className="ml-auto font-mono text-[10px] whitespace-nowrap text-ink-600">
+              <span className="ml-auto font-mono text-[10px] whitespace-nowrap text-ink-500">
                 {event.count > 1 && <span className={warning ? "text-amber-300" : ""}>×{event.count} · </span>}
                 {since(event.at)} ago
-                {event.count > 1 && event.first_at && <span className="text-ink-800"> · first {since(event.first_at)} ago</span>}
+                {event.count > 1 && event.first_at && <span className="text-ink-500"> · first {since(event.first_at)} ago</span>}
               </span>
             </div>
-            <p className={`mt-1 text-[11px] break-words ${warning ? "text-ink-400" : "text-ink-600"}`}>
+            <p className={`mt-1 text-[11px] break-words ${warning ? "text-ink-400" : "text-ink-500"}`}>
               {event.message}
-              {event.source && <span className="ml-1.5 font-mono text-[10px] text-ink-800">— {event.source}</span>}
+              {event.source && <span className="ml-1.5 font-mono text-[10px] text-ink-500">— {event.source}</span>}
             </p>
           </li>
         );

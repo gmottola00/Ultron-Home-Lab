@@ -11,14 +11,14 @@ export function ThinkingBlock({ text, live }: { text: string; live?: boolean }) 
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex items-center gap-1.5 font-mono text-[11px] tracking-wider text-ink-600 uppercase hover:text-ink-300"
+        className="flex items-center gap-1.5 text-[11px] text-ink-500 first-letter:uppercase hover:text-ink-300"
       >
         <Brain className={`size-3.5 ${live ? "animate-dot text-ultron-400" : ""}`} />
         <span className={live ? "animate-dot" : ""}>{live ? "thinking…" : "reasoning"}</span>
         <ChevronRight className={`size-3 transition-transform ${open ? "rotate-90" : ""}`} />
       </button>
       {open && (
-        <p className="mt-1.5 border-l border-dashed border-ultron-800 py-0.5 pl-3 font-mono text-[11px] leading-relaxed whitespace-pre-wrap text-ink-600">
+        <p className="mt-1.5 border-l border-white/10 py-0.5 pl-3 text-sm leading-6 whitespace-pre-wrap text-ink-500">
           {text}
         </p>
       )}

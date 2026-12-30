@@ -1,80 +1,69 @@
-import type { ReactNode } from "react";
-import { clock } from "../../lib/format";
-import { UltronCore } from "../shell/UltronCore";
+import { useEffect, useState, type ReactNode } from "react";
+import { since } from "../../lib/format";
 import { GlowDot } from "./marks";
 
-/** The grid and scanlines behind every HUD page. The parent must be `relative`. */
-export function HudBackdrop() {
-  return (
-    <>
-      <div className="hud-grid pointer-events-none absolute inset-0" aria-hidden />
-      <div className="scanlines absolute inset-0 opacity-40" aria-hidden />
-    </>
-  );
-}
-
 /**
- * A console page: backdrop, the core, a glowing title, and on the right a
- * status line over a row of actions. The body scrolls; `overlay` (drawers,
- * dialogs) sits outside the scroll so it stays put.
+ * A console page: a title with how fresh the page is under it, and the page's
+ * actions on the right. The body scrolls; `overlay` (drawers, dialogs) and
+ * `footer` (a phone's action bar) sit outside the scroll so they stay put.
  */
 export function HudPage({
   title,
   subtitle,
-  live = false,
+  back,
   status,
   actions,
   overlay,
+  footer,
   children,
 }: {
   title: string;
+  /** What the page is for. Left out on a phone, where the room goes to the content. */
   subtitle?: ReactNode;
-  /** The core breathes while true: a refresh in flight. */
-  live?: boolean;
+  /** A link shown before the title, on a page one level down. */
+  back?: ReactNode;
   status?: ReactNode;
   actions?: ReactNode;
   overlay?: ReactNode;
+  footer?: ReactNode;
   children: ReactNode;
 }) {
   return (
-    <div className="relative h-full">
-      <HudBackdrop />
-      <div className="relative h-full overflow-y-auto">
-        <div className="mx-auto max-w-7xl space-y-4 px-3 pt-4 pb-6 sm:space-y-6 md:pb-[max(env(safe-area-inset-bottom),1.5rem)] sm:px-8 sm:pt-6">
-          {/* On a phone the top bar already carries the core: the title starts
-              the page, and the status line and actions share one row under it. */}
-          <header className="flex flex-wrap items-center gap-x-4 gap-y-3">
-            <span className="hidden sm:block">
-              <UltronCore size={44} live={live} />
-            </span>
-            <div className="min-w-0 flex-1 sm:flex-none">
-              <h2 className="glow-red font-display text-[1.375rem] leading-tight font-bold tracking-[0.18em] [overflow-wrap:anywhere] text-ultron-400 uppercase sm:text-3xl sm:tracking-[0.35em]">
+    <div className="relative flex h-full flex-col">
+      <div className="min-h-0 flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-[76rem] space-y-6 px-5 pt-[var(--page-top,max(env(safe-area-inset-top),1.25rem))] pb-6 sm:px-8 md:space-y-8 md:pt-10 md:pb-[max(env(safe-area-inset-bottom),1.5rem)]">
+          <header className="flex items-center gap-3 md:gap-4">
+            {back}
+            <div className="min-w-0 flex-1">
+              <h1 className="font-display text-[2rem] leading-10 font-semibold tracking-[-0.01em] text-balance [overflow-wrap:anywhere] text-white md:text-5xl md:leading-14 md:tracking-[-0.02em]">
                 {title}
-              </h2>
-              {subtitle && <p className="mt-1.5 text-xs text-pretty text-ink-500">{subtitle}</p>}
+              </h1>
+              {status && <div className="text-sm text-ink-400">{status}</div>}
+              {subtitle && <div className="hidden text-base text-pretty text-ink-400 md:block">{subtitle}</div>}
             </div>
-            {(status || actions) && (
-              <div className="flex w-full flex-wrap items-center gap-x-3 gap-y-2 sm:ml-auto sm:w-auto sm:flex-col sm:items-end">
-                {status}
-                {actions && <div className="ml-auto flex flex-wrap justify-end gap-2 sm:ml-0">{actions}</div>}
-              </div>
-            )}
+            {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
           </header>
           {children}
         </div>
       </div>
+      {footer}
       {overlay}
     </div>
   );
 }
 
-/** `● LIVE · POLL 30S · 12:18:17`: the light goes rose when the last fetch failed. */
+/** `Updated 12s ago`, counting by itself; it says so when the last fetch failed. */
 export function LiveStamp({ error = false, every, at }: { error?: boolean; every?: number; at?: string }) {
+  const [, tick] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => tick((n) => n + 1), 5000);
+    return () => clearInterval(timer);
+  }, []);
+  const age = at ? `${since(at)} ago` : "";
   return (
-    <span className="flex items-center gap-2 font-mono text-[10px] tracking-[0.15em] text-ink-600 uppercase">
-      <GlowDot tone={error ? "bad" : "ok"} size="sm" pulse />
-      live{every !== undefined && ` · poll ${every / 1000}s`}
-      {at && ` · ${clock(at)}`}
+    <span className="inline-flex items-center gap-2 text-sm text-ink-400" title={every ? `Refreshes every ${every / 1000} s` : undefined}>
+      {error && <GlowDot tone="bad" size="sm" />}
+      {error ? `Can't refresh${age ? `, data from ${age}` : ""}` : age ? `Updated ${age}` : every ? `Refreshes every ${every / 1000} s` : ""}
     </span>
   );
 }

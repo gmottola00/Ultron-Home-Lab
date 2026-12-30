@@ -14,6 +14,7 @@ from typing import Any
 import httpx
 from quaerium.agents import get_logger
 
+from jarvis.core.etag import ConditionalGet
 from jarvis.exceptions import UpstreamError
 from jarvis.settings import Settings
 
@@ -40,10 +41,14 @@ class GitHubClient:
             },
             timeout=httpx.Timeout(30.0),
         )
+        self._conditional = ConditionalGet(self._client)
 
     async def _request(self, method: str, path: str, **kwargs: Any) -> Any:
         try:
-            response = await self._client.request(method, path, **kwargs)
+            if method == "GET":
+                response = await self._conditional.get(path, **kwargs)
+            else:
+                response = await self._client.request(method, path, **kwargs)
         except httpx.HTTPError as exc:
             raise UpstreamError("github", f"{method} {path} failed: {exc}") from exc
         if response.status_code >= 400:

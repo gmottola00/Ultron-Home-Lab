@@ -19,12 +19,12 @@ export function ContainerCard({ container }: { container: ContainerView }) {
   const crashed = container.last_exit_code !== null || container.last_reason;
 
   return (
-    <article className="rounded-lg border border-ink-850 bg-ink-950/40">
-      <header className="flex flex-wrap items-center gap-2 border-b border-ink-850 px-3 py-2">
+    <article className="rounded-lg border border-white/6 bg-ink-950/40">
+      <header className="flex flex-wrap items-center gap-2 border-b border-white/6 px-3 py-2">
         <span className="font-mono text-xs text-ink-200">{container.name}</span>
         {container.init && <Badge tone="idle">init</Badge>}
         <Badge tone={tone}>{container.reason || container.state}</Badge>
-        <span className="ml-auto font-mono text-[10px] text-ink-600">
+        <span className="ml-auto font-mono text-[10px] text-ink-500">
           {container.ready ? "ready" : "not ready"} · {container.restarts} restarts
           {container.state_since && ` · ${container.state} for ${since(container.state_since)}`}
         </span>
@@ -35,7 +35,7 @@ export function ContainerCard({ container }: { container: ContainerView }) {
 
         {crashed && (
           <div className="rounded-md border border-rose-500/20 bg-rose-500/5 px-2.5 py-2">
-            <p className="font-mono text-[10px] text-rose-300 uppercase">
+            <p className="text-[10px] text-rose-300 first-letter:uppercase">
               last run · {container.last_reason || "terminated"} · exit {container.last_exit_code ?? "?"}
               {container.last_finished_at && ` · ${since(container.last_finished_at)} ago`}
             </p>
@@ -57,12 +57,12 @@ export function ContainerCard({ container }: { container: ContainerView }) {
 
         {container.probes.length > 0 && (
           <div>
-            <p className="mb-1 font-mono text-[10px] text-ink-600 uppercase">probes</p>
+            <p className="mb-1 text-[10px] text-ink-500 first-letter:uppercase">probes</p>
             <ul className="space-y-1">
               {container.probes.map((probe) => (
                 <li key={probe.kind} className="grid grid-cols-[5.5rem_1fr] gap-2 font-mono text-[11px]">
                   <span className="text-ink-400">{probe.kind}</span>
-                  <span className="text-ink-600">
+                  <span className="text-ink-500">
                     <span className="text-ink-200">{probe.action}</span> · after {probe.delay}s, every {probe.period}s, timeout{" "}
                     {probe.timeout}s, {probe.failures}× {PROBE_EFFECT[probe.kind]}
                   </span>
@@ -81,11 +81,11 @@ function Resources({ requests, limits }: { requests: Record<string, string>; lim
   const keys = ["cpu", "memory"];
   return (
     <div>
-      <p className="mb-1 font-mono text-[10px] text-ink-600 uppercase">resources</p>
+      <p className="mb-1 text-[10px] text-ink-500 first-letter:uppercase">resources</p>
       <div className="overflow-x-auto">
       <table className="font-mono text-[11px]">
         <thead>
-          <tr className="text-[10px] text-ink-600">
+          <tr className="text-[10px] text-ink-500">
             <th className="pr-3 text-left font-normal sm:pr-6" />
             <th className="pr-3 text-left font-normal sm:pr-6">request (reserved)</th>
             <th className="text-left font-normal">limit (enforced)</th>
@@ -94,11 +94,11 @@ function Resources({ requests, limits }: { requests: Record<string, string>; lim
         <tbody>
           {keys.map((key) => (
             <tr key={key}>
-              <td className="pr-3 align-top text-ink-600 sm:pr-6">{key}</td>
+              <td className="pr-3 align-top text-ink-500 sm:pr-6">{key}</td>
               <td className="pr-3 align-top text-ink-200 sm:pr-6">{requests[key] ?? <span className="text-amber-300/80">none</span>}</td>
               <td className="text-ink-200">
                 {limits[key] ?? (
-                  <span className="text-ink-600">{key === "cpu" ? "none · can burst, never killed for CPU" : "none · can use the whole node"}</span>
+                  <span className="text-ink-500">{key === "cpu" ? "none · can burst, never killed for CPU" : "none · can use the whole node"}</span>
                 )}
               </td>
             </tr>

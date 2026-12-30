@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { BracketTabs } from "../hud";
+import { ChipTabs } from "../hud";
 
 /**
  * A thin tab strip above a page that has its own layout (the chat is full
@@ -10,19 +10,25 @@ export function SectionTabs<T extends string>({
   tabs,
   value,
   onChange,
+  phone = true,
   children,
 }: {
   tabs: readonly { id: T; label: string; count?: number }[];
   value: T;
   onChange: (id: T) => void;
+  /** False leaves the strip out on a phone, for a view with a header of its own. */
+  phone?: boolean;
   children: ReactNode;
 }) {
   return (
     <div className="flex h-full flex-col">
-      <div className="shrink-0 border-b border-ink-850 bg-ink-950 px-3 py-1 sm:px-8 sm:py-1.5">
-        <BracketTabs tabs={tabs} value={value} onChange={onChange} />
+      <div
+        className={`${phone ? "" : "hidden md:block"} relative z-10 shrink-0 px-5 pt-[max(env(safe-area-inset-top),0.75rem)] pb-2 sm:px-8 md:py-2`}
+      >
+        <ChipTabs tabs={tabs} value={value} onChange={onChange} />
       </div>
-      <div className="min-h-0 flex-1">{children}</div>
+      {/* The strip already clears the notch, so the page under it need not. */}
+      <div className="min-h-0 flex-1 [--page-top:1.25rem]">{children}</div>
     </div>
   );
 }

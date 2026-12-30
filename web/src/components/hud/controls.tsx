@@ -1,19 +1,20 @@
+import { RefreshCw } from "lucide-react";
 import { useEffect, useRef, useState, type ButtonHTMLAttributes } from "react";
 
 /** At least 36px tall below md, so a thumb hits it. */
-const BASE = "inline-flex min-h-9 items-center justify-center md:min-h-0 border font-display text-xs font-semibold tracking-[0.15em] uppercase disabled:opacity-50";
+const BASE = "inline-flex min-h-9 items-center justify-center md:min-h-0 rounded-full text-sm font-medium transition-colors disabled:opacity-50";
 
 /**
  * - `primary`: the page's own action (refresh).
  * - `ghost`: a toggle or a secondary action; `pressed` lights it while on.
- * - `action`: the one that starts something (investigate). Glows, sits in a row.
+ * - `action`: the one that starts something (investigate). Sits in a row.
  */
 const VARIANT = {
-  primary: "px-3.5 py-1.5 border-ultron-800 bg-ultron-500/5 text-ultron-300 hover:border-ultron-500 hover:bg-ultron-500/15",
-  ghost: "px-3.5 py-1.5 border-ink-800 text-ink-400 hover:border-ultron-500 hover:text-ultron-300",
-  action: "px-3 py-1 border-ultron-500 bg-ultron-500/12 text-ultron-300 shadow-[0_0_10px] shadow-ultron-500/30 hover:bg-ultron-500/25",
+  primary: "px-4 py-1.5 text-ink-200 inset-ring inset-ring-white/18 hover:bg-white/6",
+  ghost: "px-4 py-1.5 text-ink-400 hover:bg-white/6 hover:text-ink-200",
+  action: "px-4 py-1 text-ultron-300 inset-ring inset-ring-ultron-500/50 hover:bg-ultron-500/12",
 };
-const PRESSED = "px-3.5 py-1.5 border-ultron-500 bg-ultron-500/10 text-ultron-300";
+const PRESSED = "px-4 py-1.5 bg-white/10 text-white";
 
 export function HudButton({
   variant = "primary",
@@ -26,11 +27,22 @@ export function HudButton({
 }
 
 export function RefreshButton({ onClick, refreshing }: { onClick: () => void; refreshing: boolean }) {
-  return <HudButton onClick={onClick}>{refreshing ? "… refreshing" : "↻ refresh"}</HudButton>;
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={refreshing}
+      aria-label="Refresh"
+      title="Refresh"
+      className="grid size-12 shrink-0 place-items-center rounded-full text-ink-300 transition-colors hover:bg-white/6 hover:text-white"
+    >
+      <RefreshCw className={`size-5 ${refreshing ? "animate-spin motion-reduce:animate-none" : ""}`} />
+    </button>
+  );
 }
 
-/** Tabs drawn as `[ LABEL 35 ]`; the brackets light up on the open one. */
-export function BracketTabs<T extends string>({
+/** The sections of a page, as a row of chips that scrolls sideways when it does not fit. */
+export function ChipTabs<T extends string>({
   tabs,
   value,
   onChange,
@@ -78,12 +90,11 @@ export function BracketTabs<T extends string>({
     <div
       ref={strip}
       role="tablist"
-      className="flex min-w-0 max-w-full gap-0.5 overflow-x-auto [scrollbar-width:none] sm:gap-1.5"
+      className="-mx-1 flex min-w-0 max-w-full gap-1 overflow-x-auto [scrollbar-width:none]"
       style={{ maskImage: mask, WebkitMaskImage: mask }}
     >
       {tabs.map((tab) => {
         const active = value === tab.id;
-        const bracket = active ? "text-ultron-500" : "text-transparent";
         return (
           <button
             key={tab.id}
@@ -91,18 +102,12 @@ export function BracketTabs<T extends string>({
             type="button"
             aria-selected={active}
             onClick={() => onChange(tab.id)}
-            className={`flex shrink-0 items-baseline gap-1.5 px-2 py-2 font-display text-[13px] sm:py-1.5 font-semibold tracking-[0.12em] whitespace-nowrap uppercase sm:gap-2 sm:px-3 sm:tracking-[0.18em] ${
-              active ? "bg-ultron-500/10 text-ultron-300" : "text-ink-500 hover:text-ink-300"
+            className={`flex min-h-12 shrink-0 items-center gap-2 rounded-full px-4 text-base whitespace-nowrap transition-colors md:min-h-10 ${
+              active ? "bg-white/10 font-medium text-white" : "text-ink-400 hover:text-ink-200"
             }`}
           >
-            <span aria-hidden className={bracket}>
-              [
-            </span>
             {tab.label}
-            {tab.count !== undefined && <span className="font-mono text-[10px] tracking-normal text-ink-600">{tab.count}</span>}
-            <span aria-hidden className={bracket}>
-              ]
-            </span>
+            {tab.count !== undefined && <span className="font-mono text-xs text-ink-500">{tab.count}</span>}
           </button>
         );
       })}

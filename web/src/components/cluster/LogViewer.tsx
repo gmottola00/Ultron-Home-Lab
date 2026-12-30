@@ -39,7 +39,7 @@ function download(lines: LogLine[], name: string) {
 }
 
 const SELECT =
-  "rounded-md border border-ink-850 bg-ink-900 px-2 py-1 font-mono text-[11px] text-ink-200 focus:border-ink-600 focus:outline-none";
+  "rounded-full bg-ink-850 px-4 py-1 font-mono text-[11px] text-ink-200 focus:border-ink-600 focus:outline-none";
 
 function Toggle({ on, onChange, label, title }: { on: boolean; onChange: (on: boolean) => void; label: string; title: string }) {
   return (
@@ -48,8 +48,8 @@ function Toggle({ on, onChange, label, title }: { on: boolean; onChange: (on: bo
       onClick={() => onChange(!on)}
       aria-pressed={on}
       title={title}
-      className={`rounded-md px-2 py-1 font-mono text-[10px] ring-1 ${
-        on ? "text-sky-300 ring-sky-400/50" : "text-ink-600 ring-ink-850 hover:text-ink-200 hover:ring-ink-800"
+      className={`rounded-full px-4 py-1 text-[10px] ${
+        on ? "text-sky-300 ring-sky-400/50" : "text-ink-500 ring-ink-850 hover:text-ink-200 hover:ring-ink-800"
       }`}
     >
       {label}
@@ -64,7 +64,7 @@ function Toggle({ on, onChange, label, title }: { on: boolean; onChange: (on: bo
  * server unless "probes" is switched on. Auto-scroll follows the tail until you
  * scroll up, then stops so you can read; scrolling back to the bottom resumes it.
  */
-export function LogViewer({ source }: { source: LogSource }) {
+export function LogViewer({ source, compact = false }: { source: LogSource; /** On a phone, only the lines: the controls come with the full screen. */ compact?: boolean }) {
   const [container, setContainer] = useState(source.containers[0] ?? "");
   const [sinceSeconds, setSinceSeconds] = useState(0);
   const [probes, setProbes] = useState(false);
@@ -101,11 +101,11 @@ export function LogViewer({ source }: { source: LogSource }) {
   };
 
   return (
-    <div className="flex h-full min-h-[24rem] flex-col">
-      <div className="flex flex-wrap items-center gap-2 border-b border-ink-850 px-4 sm:px-5 py-2">
+    <div className="flex h-full min-h-0 flex-col">
+      <div className={`${compact ? "hidden md:flex" : "flex"} flex-wrap items-center gap-2 border-b border-white/6 px-4 sm:px-5 py-2`}>
         <Badge tone={STATE_TONE[state]}>{paused && state === "live" ? "paused" : state}</Badge>
         {source.kind === "workload" && pods.length > 0 && (
-          <span className="font-mono text-[10px] text-ink-600" title={pods.join("\n")}>
+          <span className="font-mono text-[10px] text-ink-500" title={pods.join("\n")}>
             {pods.length} pod{pods.length > 1 ? "s" : ""}
           </span>
         )}
@@ -132,7 +132,7 @@ export function LogViewer({ source }: { source: LogSource }) {
           value={filter}
           onChange={(event) => setFilter(event.target.value)}
           placeholder="filter…"
-          className="min-w-0 flex-1 basis-full rounded-md border border-ink-850 bg-ink-900 px-2 py-1.5 font-mono text-[11px] sm:basis-auto sm:py-1 text-ink-200 placeholder:text-ink-800 focus:border-ink-600 focus:outline-none"
+          className="min-w-0 flex-1 basis-full rounded-full bg-ink-850 px-4 py-1.5 font-mono text-[11px] sm:basis-auto sm:py-1 text-ink-200 placeholder:text-ink-800 focus:border-ink-600 focus:outline-none"
         />
         <Toggle on={probes} onChange={setProbes} label="probes" title="Show kubelet health-probe lines (GET /health, kube-probe)" />
         {source.kind === "pod" && (
@@ -158,13 +158,13 @@ export function LogViewer({ source }: { source: LogSource }) {
 
       <div ref={scroller} onScroll={onScroll} className="min-h-0 flex-1 overflow-auto bg-ink-950 px-4 sm:px-5 py-3">
         {shown.length === 0 ? (
-          <p className="font-mono text-[11px] text-ink-800">{state === "connecting" ? "connecting to the kubelet…" : "no lines"}</p>
+          <p className="font-mono text-[11px] text-ink-500">{state === "connecting" ? "connecting to the kubelet…" : "no lines"}</p>
         ) : (
-          <pre className="font-mono text-[11px] leading-5">
+          <pre className="font-mono text-[11px] leading-6 md:leading-5">
             {shown.map((line) => (
               <div key={line.id} className={`whitespace-pre-wrap break-all ${lineTone(line.text)}`}>
                 {multi && line.pod && (
-                  <span className="mr-2 text-ink-700" title={line.pod}>
+                  <span className="mr-2 text-ink-500" title={line.pod}>
                     {podTag(line.pod)}
                   </span>
                 )}
@@ -179,7 +179,7 @@ export function LogViewer({ source }: { source: LogSource }) {
         <button
           type="button"
           onClick={() => setFollow(true)}
-          className="border-t border-ink-850 py-1.5 font-mono text-[10px] text-sky-300 hover:bg-ink-900"
+          className="min-h-11 border-t border-white/6 font-mono md:min-h-8 text-[10px] text-sky-300 hover:bg-ink-900"
         >
           ↓ jump to tail
         </button>

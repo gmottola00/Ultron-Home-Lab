@@ -10,22 +10,24 @@ const TABS = ["chat", "runs", "approvals", "tools"] as const;
 type JarvisTab = (typeof TABS)[number];
 
 /** Talking to the agent: the conversation, its runs, what waits for you, and the tools it may call. */
-export function Jarvis({ tab: rawTab, chatKey }: { tab?: string; chatKey: number }) {
+export function Jarvis({ tab: rawTab }: { tab?: string }) {
   const tab: JarvisTab = TABS.includes(rawTab as JarvisTab) ? (rawTab as JarvisTab) : "chat";
   const waiting = useStatus().data?.counts.approvals;
 
   return (
     <SectionTabs
+      // The chat has its own header on a phone.
+      phone={tab !== "chat"}
       value={tab}
       onChange={(next) => navigate("jarvis", next === "chat" ? undefined : next)}
       tabs={[
-        { id: "chat", label: "chat" },
-        { id: "runs", label: "runs" },
-        { id: "approvals", label: "approvals", count: waiting || undefined },
-        { id: "tools", label: "tools" },
+        { id: "chat", label: "Chat" },
+        { id: "runs", label: "Runs" },
+        { id: "approvals", label: "Approvals", count: waiting || undefined },
+        { id: "tools", label: "Tools" },
       ]}
     >
-      {tab === "chat" && <Dashboard key={chatKey} />}
+      {tab === "chat" && <Dashboard />}
       {tab === "runs" && <Runs />}
       {tab === "approvals" && <Approvals />}
       {tab === "tools" && <Capabilities />}

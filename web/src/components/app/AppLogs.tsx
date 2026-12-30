@@ -30,14 +30,27 @@ export function AppLogs({
   const [component, setComponent] = useState(() =>
     initial && workloads.some((w) => w.name === initial) ? initial : defaultComponent(workloads),
   );
+  const [full, setFull] = useState(false);
   const workload = workloads.find((w) => w.name === component) ?? workloads[0];
   const sample = podsOf(pods, workload)[0];
   const containers = sample?.containers.map((c) => c.name) ?? [];
 
   return (
-    <section className="flex h-[70dvh] min-h-[20rem] flex-col md:h-[calc(100dvh-15rem)] md:min-h-[28rem] border border-ultron-500/22 bg-ink-900/85">
+    <section
+      className={`flex flex-col ${
+        full
+          ? "bg-ink-900 fixed inset-0 z-40 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+          : "panel overflow-hidden h-[52dvh] min-h-[18rem] md:h-[calc(100dvh-18rem)] md:min-h-[28rem]"
+      }`}
+    >
+      <div className="flex shrink-0 items-center border-b border-white/6">
+        <h2 className="flex-1 pl-4 font-display text-xl font-semibold text-white sm:pl-6">{full ? shortName(workload.name, namespace) : "Live logs"}</h2>
+        <button type="button" onClick={() => setFull((f) => !f)} className="min-h-12 px-4 text-sm font-medium text-ink-300 hover:text-white">
+          {full ? "Close" : "Full screen"}
+        </button>
+      </div>
       {workloads.length > 1 && (
-        <div className="flex gap-1.5 overflow-x-auto border-b border-ink-850 px-4 py-2 [scrollbar-width:none] sm:flex-wrap sm:px-5">
+        <div className="flex gap-1.5 overflow-x-auto border-b border-white/6 px-4 py-2 [scrollbar-width:none] sm:flex-wrap sm:px-5">
           {workloads.map((w) => (
             <button
               key={w.name}
@@ -46,8 +59,8 @@ export function AppLogs({
                 setComponent(w.name);
                 window.history.replaceState(null, "", href("cluster", "apps", namespace, "logs", w.name));
               }}
-              className={`shrink-0 px-2.5 py-1.5 font-mono text-[11px] whitespace-nowrap sm:py-1 ${
-                w.name === workload.name ? "bg-ultron-500/10 text-ultron-300 ring-1 ring-ultron-500/40" : "text-ink-500 hover:text-ink-200"
+              className={`min-h-10 shrink-0 rounded-full px-4 text-sm whitespace-nowrap md:min-h-8 ${
+                w.name === workload.name ? "bg-white/10 text-white" : "text-ink-500 hover:text-ink-200"
               }`}
             >
               {shortName(w.name, namespace)}
@@ -62,6 +75,7 @@ export function AppLogs({
         <LogViewer
           // A new component, or containers appearing once pods load, starts a fresh viewer.
           key={`${workload.name}:${containers.join(",")}`}
+          compact={!full}
           source={{ kind: "workload", namespace, workload: workload.name, containers }}
         />
       </div>

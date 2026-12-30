@@ -21,7 +21,7 @@ export function RecentErrors({ errors, windowLabel }: { errors: GatewayError[]; 
                 </span>
                 <span className="text-ink-200">{e.model}</span>
                 <span className="text-ink-500">{e.alias}</span>
-                <span className="ml-auto text-ink-600">{stamp(e.at)}</span>
+                <span className="ml-auto text-ink-500">{stamp(e.at)}</span>
               </p>
               {e.message && (
                 <p className="text-ink-500 [overflow-wrap:anywhere]" title={e.normalized_error}>

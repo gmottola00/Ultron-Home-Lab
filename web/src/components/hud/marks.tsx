@@ -2,21 +2,21 @@ import type { ReactNode } from "react";
 import type { Tone } from "../../lib/console/derive";
 import { TONE } from "../ui/tone";
 
-const DOT_SIZE = { sm: "size-1.5 shadow-[0_0_6px]", md: "size-[7px] shadow-[0_0_8px]" };
+const DOT_SIZE = { sm: "size-2", md: "size-2.5" };
 
-/** A status light: the tone's colour with its own glow. `pulse` while something is live. */
+/** A status light: the tone's colour. `pulse` while something is live. */
 export function GlowDot({ tone, size = "md", pulse = false }: { tone: Tone; size?: keyof typeof DOT_SIZE; pulse?: boolean }) {
   return (
-    <span aria-hidden className={`inline-block shrink-0 rounded-full ${DOT_SIZE[size]} ${TONE[tone].dot} ${TONE[tone].glow} ${pulse ? "animate-dot" : ""}`} />
+    <span aria-hidden className={`inline-block shrink-0 rounded-full ${DOT_SIZE[size]} ${TONE[tone].dot} ${pulse ? "animate-dot" : ""}`} />
   );
 }
 
-/** `● SYNCED · HEALTHY`: a light and an uppercase Rajdhani label in the same tone. */
+/** `● Synced · Healthy`: a light and a label in the same tone. */
 export function StatusMark({ tone, children, title }: { tone: Tone; children: ReactNode; title?: string }) {
   return (
     <span
       title={title}
-      className={`flex items-center gap-2 font-display text-xs font-bold tracking-[0.18em] whitespace-nowrap uppercase ${TONE[tone].text}`}
+      className={`flex items-center gap-2 text-sm font-medium whitespace-nowrap first-letter:uppercase ${TONE[tone].text}`}
     >
       <GlowDot tone={tone} />
       {children}

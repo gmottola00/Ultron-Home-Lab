@@ -29,13 +29,16 @@ from quaerium.agents.testing import ScriptedLLM  # noqa: E402
 
 from jarvis import gateway  # noqa: E402
 from jarvis.agent.policy import build_policy  # noqa: E402
+from jarvis.api.routers import delivery  # noqa: E402
+from jarvis.core.swr import SWRCache  # noqa: E402
 from jarvis.settings import get_settings  # noqa: E402
 from jarvis.tools import build_registry, reset_capabilities  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
-def _clean_capabilities() -> Any:
-    """Drop cached capability clients between tests."""
+def _clean_capabilities(monkeypatch: pytest.MonkeyPatch) -> Any:
+    """Drop cached capability clients and answers between tests."""
+    monkeypatch.setattr(delivery, "cache", SWRCache(delivery.CACHE_TTL))
     reset_capabilities()
     gateway.provider.reset()
     get_settings.cache_clear()

@@ -13,7 +13,7 @@ export function ModelUsageTable({ models, windowLabel }: { models: ModelUsage[];
       key: "fail",
       header: "failed",
       className: "text-right",
-      cell: (m) => <span className={m.failures ? "text-amber-300" : "text-ink-600"}>{m.failures}</span>,
+      cell: (m) => <span className={m.failures ? "text-amber-300" : "text-ink-500"}>{m.failures}</span>,
     },
     { key: "p50", header: "p50", card: "hide", className: "text-right", cell: (m) => latency(m.p50_ms) },
     { key: "p95", header: "p95", className: "text-right", cell: (m) => latency(m.p95_ms) },

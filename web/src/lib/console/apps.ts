@@ -7,7 +7,6 @@
 
 import type { Tone } from "./derive";
 import type { AppDelivery, IngressView, NetworkView, ServiceView } from "./types";
-import { shortSha, splitImage } from "../format";
 import type { GpuState } from "../types";
 
 /** Namespaces that run the lab rather than live in it, and what each one is. Anything else is an app. */
@@ -23,13 +22,6 @@ export const PLATFORM: Record<string, string> = {
   "cnpg-system": "operator",
 };
 
-export interface Fact {
-  k: string;
-  v: string;
-  tone?: Tone;
-  dim?: boolean;
-}
-
 export interface Entry {
   name: string;
   kind: string;
@@ -37,8 +29,10 @@ export interface Entry {
   /** Empty while the operator has not handed out a tailnet address yet. */
   url: string;
   tone: Tone;
-  status: string;
-  facts: Fact[];
+  /** The one thing to know about it. */
+  line: string;
+  /** Replicas ready and wanted; both 0 when nothing runs there. */
+  pods: { ready: number; desired: number };
 }
 
 /** `trip-ai.tail9c2f1.ts.net/api → trip-ai-backend:8000` → `["/api", "trip-ai-backend"]`. */
@@ -46,10 +40,6 @@ export function parseRule(rule: string): [string, string] {
   const [from, to = ""] = rule.split(" → ");
   const slash = from.indexOf("/");
   return [slash < 0 ? "/" : from.slice(slash), to.split(":")[0]];
-}
-
-function repoName(url: string): string {
-  return url.replace(/^(https?:\/\/github\.com\/|git@github\.com:)/, "").replace(/\.git$/, "");
 }
 
 /** The namespace an ArgoCD app deploys into, falling back to its name. */
@@ -89,42 +79,48 @@ function serviceAddress(svc: ServiceView): string {
   return `${svc.name}.${svc.namespace}.svc${port ? `:${port}` : ""}`;
 }
 
+/**
+ * What one row says about a namespace: the first of these that is true, worst
+ * first. "Behind" comes last of the ambers, since the app itself is fine.
+ */
+function verdict(services: ServiceView[], apps: AppDelivery[], pods: Entry["pods"]): { tone: Tone; line: string } {
+  const silent = services.filter((s) => s.endpoints.length === 0);
+  if (services.length && silent.length === services.length) return { tone: "bad", line: "Not answering: no pod is ready" };
+
+  const broken = apps.find((a) => a.health === "Degraded" || a.health === "Missing");
+  if (broken) return { tone: "bad", line: `ArgoCD says it is ${broken.health.toLowerCase()}` };
+  if (silent.length) return { tone: "warn", line: `${silent.map((s) => s.name).join(", ")} not answering` };
+  if (pods.ready < pods.desired) return { tone: "warn", line: `${pods.ready} of ${pods.desired} pods ready` };
+
+  const images = apps.flatMap((a) => a.components);
+  if (images.some((c) => c.status === "drifted")) return { tone: "warn", line: "Running a version Git does not pin" };
+  if (apps.some((a) => a.health === "Progressing") || images.some((c) => c.status === "rolling-out")) return { tone: "info", line: "Deploying" };
+  if (apps.some((a) => a.sync !== "Synced")) return { tone: "warn", line: "Out of sync with Git" };
+  if (images.some((c) => c.status === "behind")) return { tone: "warn", line: "New version not deployed yet" };
+  return { tone: "ok", line: apps.length ? "Healthy" : "Running, not managed by ArgoCD" };
+}
+
+/** Apps that share a namespace report the same pods, so this is one app's count, not a sum. */
+function podsOf(apps: AppDelivery[]): Entry["pods"] {
+  return { ready: apps[0]?.pods_ready ?? 0, desired: apps[0]?.pods_desired ?? 0 };
+}
+
 function internalEntry(namespace: string, network: NetworkView, apps: AppDelivery[]): Entry {
   const services = network.services.filter((s) => s.namespace === namespace && s.cluster_ip && s.cluster_ip !== "None");
   // With no routes to go by, one empty service is not news: a single-instance
   // CNPG cluster always has an empty `-ro`. Only all of them empty is.
   const live = services.filter((s) => s.endpoints.length > 0);
-  const healthy = apps.every((a) => a.sync === "Synced" && a.health === "Healthy");
-  const tone: Tone = services.length && !live.length ? "bad" : !healthy ? "warn" : "ok";
-
-  const argo = apps.map((a) => `${apps.length > 1 ? `${a.name} ` : ""}${a.sync} · ${a.health}`);
-  const status = [...argo, "cluster only"];
-  if (services.length && !live.length) status.push("no service has endpoints");
   // The address to show: the read-write one when CNPG offers it, else anything that answers.
   const primary = services.find((s) => s.name.endsWith("-rw") && s.endpoints.length) ?? live[0] ?? services[0];
-
-  const facts: Fact[] = [];
-  if (apps.length > 1 || apps[0].name !== namespace) facts.push({ k: "argocd", v: apps.map((a) => a.name).join(" · ") });
-  const repos = [...new Set(apps.map((a) => a.repo).filter(Boolean))];
-  if (repos.length) facts.push({ k: "repo", v: repos.map(repoName).join(" · ") });
-  const paths = apps.map((a) => a.path).filter(Boolean);
-  if (paths.length) facts.push({ k: "path", v: paths.join(" · ") });
-  for (const c of apps.flatMap((a) => a.components)) {
-    const { name } = splitImage(c.image);
-    const tag = shortSha(c.running_tag || c.git_tag);
-    facts.push({ k: c.component.replace(`${namespace}-`, ""), v: `ghcr · ${name}:${tag}`, tone: c.status === "in-sync" ? undefined : c.status === "unknown" ? "idle" : "warn" });
-  }
-  if (services.length)
-    facts.push({ k: "services", v: services.map((s) => `${s.name}${s.endpoints.length ? "" : " (no endpoints)"}`).join(" · "), dim: true });
+  const pods = podsOf(apps);
 
   return {
     name: namespace,
     kind: PLATFORM[namespace] ?? "app",
     host: primary ? serviceAddress(primary) : `namespace ${namespace}`,
     url: "",
-    tone,
-    status: status.join(" · "),
-    facts,
+    pods,
+    ...verdict(live.length ? live : services, apps, pods),
   };
 }
 
@@ -132,43 +128,33 @@ function internalEntry(namespace: string, network: NetworkView, apps: AppDeliver
 export function ingressEntries(network: NetworkView, delivery: AppDelivery[]): Entry[] {
   return network.ingresses
     .filter((ing) => ing.class_name === "tailscale")
-    .map((ing) => ingressEntry(ing, network, delivery.find((d) => d.name === ing.namespace)));
+    .map((ing) => ingressEntry(ing, network, delivery.filter((d) => appNamespace(d) === ing.namespace)));
 }
 
-function ingressEntry(ing: IngressView, network: NetworkView, app: AppDelivery | undefined): Entry {
-  const routes = ing.rules.map(parseRule);
-  const empty = routes
-    .map(([, service]) => network.services.find((s) => s.namespace === ing.namespace && s.name === service))
-    .filter((s) => s && s.endpoints.length === 0)
-    .map((s) => s!.name.replace(`${ing.namespace}-`, ""));
-  const healthy = app ? app.sync === "Synced" && app.health === "Healthy" : true;
-  const tone: Tone = !ing.address ? "idle" : routes.length && empty.length === routes.length ? "bad" : empty.length || !healthy ? "warn" : "ok";
-
-  const status = [app ? `${app.sync} · ${app.health}` : "not tracked by argocd", ...empty.map((name) => `${name} has no endpoints`)];
-  if (!ing.address) status.push("no tailnet address yet");
-
-  const facts: Fact[] = [];
-  if (app?.repo) facts.push({ k: "repo", v: repoName(app.repo) });
-  if (app?.path) facts.push({ k: "path", v: app.path });
-  for (const c of app?.components ?? []) {
-    const { name } = splitImage(c.image);
-    const tag = shortSha(c.running_tag || c.git_tag);
-    facts.push({ k: c.component.replace(`${ing.namespace}-`, ""), v: `ghcr · ${name}:${tag}`, tone: c.status === "in-sync" ? undefined : c.status === "unknown" ? "idle" : "warn" });
-  }
-  if (routes.length) facts.push({ k: "routes", v: routes.map(([path, svc]) => `${path} → ${svc}`).join(" · "), dim: true });
+function ingressEntry(ing: IngressView, network: NetworkView, apps: AppDelivery[]): Entry {
+  const routed = new Set(ing.rules.map((rule) => parseRule(rule)[1]));
+  const services = network.services.filter((s) => s.namespace === ing.namespace && routed.has(s.name));
+  const pods = podsOf(apps);
+  const found = verdict(services, apps, pods);
 
   return {
     name: ing.namespace,
     kind: PLATFORM[ing.namespace] ?? "app",
     host: ing.address || ing.hosts[0] || ing.name,
     url: ing.address ? `https://${ing.address}` : "",
-    tone,
-    status: status.join(" · "),
-    facts,
+    pods,
+    ...(found.tone === "ok" && !ing.address ? { tone: "idle" as const, line: "No tailnet address yet" } : found),
   };
 }
 
-export function ollamaEntry(gpu: GpuState, fallback: string): Entry {
+const RANK: Record<Tone, number> = { bad: 0, warn: 1, info: 2, ok: 3, idle: 3 };
+
+/** What needs a look first, then by name: a row only moves when its state does. */
+export function byUrgency(a: Entry, b: Entry): number {
+  return RANK[a.tone] - RANK[b.tone] || a.name.localeCompare(b.name);
+}
+
+export function ollamaEntry(gpu: GpuState): Entry {
   const loaded = gpu.resident.map((r) => r.name);
   return {
     name: "ollama",
@@ -176,12 +162,8 @@ export function ollamaEntry(gpu: GpuState, fallback: string): Entry {
     host: gpu.url.replace(/^https?:\/\//, ""),
     url: gpu.url,
     tone: gpu.up ? "ok" : "idle",
-    status: gpu.up ? (loaded.length ? `${loaded.join(", ")} in VRAM` : "answering · nothing loaded") : "not answering · local/* offline",
-    facts: [
-      { k: "api", v: "/api/ps · /api/tags" },
-      { k: "via", v: "litellm · local/*" },
-      ...(fallback ? [{ k: "fallback", v: fallback, dim: true }] : []),
-    ],
+    line: gpu.up ? (loaded.length ? `${loaded.join(", ")} in memory` : "On, no model loaded") : "GPU desktop is off",
+    pods: { ready: 0, desired: 0 },
   };
 }
 

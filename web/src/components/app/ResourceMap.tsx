@@ -55,7 +55,7 @@ export function ResourceMap({
                         .filter((p) => !rs || p.owner === rs)
                         .map((p) => (
                           <li key={p.name} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
-                            <span className="text-ink-700">└</span>
+                            <span className="text-ink-500">└</span>
                             <button
                               type="button"
                               onClick={() => onSelect({ kind: "pod", namespace, name: p.name })}

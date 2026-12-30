@@ -16,6 +16,7 @@ from typing import Any
 import httpx
 from quaerium.agents import get_logger
 
+from jarvis.core.etag import ConditionalGet
 from jarvis.exceptions import UpstreamError
 from jarvis.settings import Settings
 
@@ -41,6 +42,7 @@ class GHCRClient:
             },
             timeout=httpx.Timeout(30.0),
         )
+        self._conditional = ConditionalGet(self._client)
 
     async def list_versions(self, image: str, *, limit: int = 30) -> list[dict[str, Any]]:
         """Return published versions of an image, newest first.
@@ -49,7 +51,7 @@ class GHCRClient:
         """
         for scope in ("users", "orgs"):
             try:
-                payload = await self._client.get(
+                payload = await self._conditional.get(
                     f"/{scope}/{self.owner}/packages/container/{image}/versions",
                     params={"per_page": limit},
                 )

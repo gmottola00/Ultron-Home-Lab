@@ -36,7 +36,7 @@ export function Table<T>({
   rowTone?: (row: T) => Tone;
   empty?: ReactNode;
 }) {
-  if (rows.length === 0) return <p className="px-4 py-3 text-xs text-ink-600">{empty}</p>;
+  if (rows.length === 0) return <p className="px-4 py-3 text-xs text-ink-500">{empty}</p>;
 
   const title = columns.filter((c) => c.card === "title");
   const status = columns.filter((c) => c.card === "status");
@@ -66,7 +66,7 @@ export function Table<T>({
                 <dl className="mt-1.5 flex flex-wrap gap-x-4 gap-y-1 font-mono text-[11px] text-ink-400">
                   {meta.map((column) => (
                     <div key={column.key} className="flex min-w-0 items-baseline gap-1.5">
-                      <dt className="text-[10px] tracking-wider text-ink-600 uppercase">{column.header}</dt>
+                      <dt className="text-[10px] text-ink-500 first-letter:uppercase">{column.header}</dt>
                       <dd className="min-w-0 [overflow-wrap:anywhere]">{column.cell(row)}</dd>
                     </div>
                   ))}
@@ -94,11 +94,11 @@ export function Table<T>({
       <div className="hidden overflow-x-auto md:block">
         <table className="w-full border-collapse text-left">
           <thead>
-            <tr className="border-b border-ink-850">
+            <tr className="border-b border-white/6">
               {columns.map((column) => (
                 <th
                   key={column.key}
-                  className={`px-4 py-2 font-mono text-[10px] font-normal tracking-wider whitespace-nowrap text-ink-600 uppercase ${column.className ?? ""}`}
+                  className={`px-4 py-2 text-[10px] font-normal whitespace-nowrap text-ink-500 first-letter:uppercase ${column.className ?? ""}`}
                 >
                   {column.header}
                 </th>
@@ -113,7 +113,7 @@ export function Table<T>({
                 <tr
                   key={rowKey(row)}
                   onClick={onRowClick ? () => onRowClick(row) : undefined}
-                  className={`border-b border-ink-850/60 last:border-0 ${tint} ${onRowClick ? "cursor-pointer hover:bg-ink-850/40" : ""}`}
+                  className={`border-b border-white/6 last:border-0 ${tint} ${onRowClick ? "cursor-pointer hover:bg-ink-850/40" : ""}`}
                 >
                   {columns.map((column) => (
                     <td

@@ -1,7 +1,8 @@
-import { useState } from "react";
+import { useEffect, useRef, type MouseEvent } from "react";
 import { ICONS, Sidebar } from "./components/shell/Sidebar";
 import { TabBar } from "./components/shell/TabBar";
-import { clearSession } from "./lib/api";
+import { RunBar } from "./components/shell/RunBar";
+import { ChatProvider, useChat } from "./lib/hooks/useChat";
 import { LearnModeProvider } from "./lib/hooks/useLearnMode";
 import { StatusProvider, useStatus } from "./lib/hooks/useStatus";
 import { navigate, useHashRoute } from "./lib/route";
@@ -9,6 +10,7 @@ import { AppDetail } from "./pages/AppDetail";
 import { Cluster } from "./pages/Cluster";
 import { Delivery } from "./pages/Delivery";
 import { Jarvis } from "./pages/Jarvis";
+import { More } from "./pages/More";
 import { Settings } from "./pages/Settings";
 import { Status } from "./pages/Status";
 
@@ -25,32 +27,30 @@ const TABS = [
   { id: "jarvis", label: "ultron", icon: ICONS.jarvis },
 ] as const;
 
-/** The phone has no rail footer: settings is a fifth tab in the bottom bar, and
- * the agent sits in the middle one, under the thumb. */
-const PHONE_TABS = [
-  TABS[0],
-  TABS[1],
-  TABS[3],
-  TABS[2],
-  { id: "settings", label: "settings", icon: ICONS.settings },
-] as const;
+/** The phone's bottom bar: the agent is the eye in the middle, under the thumb,
+ * and what the rail keeps in its footer is behind the last one. */
+const PHONE_TABS = [TABS[0], TABS[1], TABS[3], TABS[2], { id: "more", label: "more", icon: ICONS.more }] as const;
 
-type Tab = (typeof TABS)[number]["id"] | "settings";
+type Tab = (typeof TABS)[number]["id"] | "settings" | "more";
 
 function Shell() {
   const route = useHashRoute();
   const tab: Tab =
-    route.page === "settings" || TABS.some((t) => t.id === route.page) ? (route.page as Tab) : "status";
+    route.page === "settings" || route.page === "more" || TABS.some((t) => t.id === route.page) ? (route.page as Tab) : "status";
   const [section, sub, extra] = route.segments;
-  // Bumping the key remounts the chat; with no stored session it mints a new one.
-  const [chatKey, setChatKey] = useState(0);
-  const status = useStatus().data;
+  const { data: status, refresh } = useStatus();
+  const { busy, approval } = useChat();
+  const run = `${busy} ${approval?.run_id ?? ""}`;
 
-  function newChat() {
-    clearSession();
-    setChatKey((k) => k + 1);
-    navigate("jarvis");
-  }
+  // The badges count approvals: catch up as soon as a run stops or is decided.
+  const seen = useRef(run);
+  useEffect(() => {
+    if (seen.current === run) return;
+    seen.current = run;
+    refresh();
+  }, [run, refresh]);
+
+  const inChat = tab === "jarvis" && (!section || section === "chat");
 
   const problems = status?.problems ?? [];
   const badges = {
@@ -61,39 +61,56 @@ function Shell() {
   };
 
   return (
-    <div className="flex h-full flex-col md:flex-row">
+    <div onMouseDown={keepTyping} className="flex h-full flex-col md:flex-row">
       <Sidebar
         items={TABS}
-        active={tab === "settings" ? null : tab}
+        active={tab === "settings" || tab === "more" ? null : tab}
         onSelect={(id) => navigate(id)}
         badges={badges}
         settings={{ active: tab === "settings", onSelect: () => navigate("settings") }}
-        onNewChat={newChat}
+        onNewChat={() => navigate("jarvis")}
       />
 
-      <main className="min-h-0 min-w-0 flex-1">
-        {tab === "status" && <Status tab={section} />}
-        {tab === "cluster" &&
-          (section === "apps" && sub ? (
-            <AppDetail key={sub} name={sub} tab={extra} component={route.segments[3]} />
-          ) : (
-            <Cluster tab={section} />
-          ))}
-        {tab === "delivery" && <Delivery />}
-        {tab === "jarvis" && <Jarvis tab={section} chatKey={chatKey} />}
-        {tab === "settings" && <Settings />}
+      <main className="relative flex min-h-0 min-w-0 flex-1 flex-col">
+        <div className="min-h-0 flex-1">
+          {tab === "status" && <Status tab={section} />}
+          {tab === "cluster" &&
+            (section === "apps" && sub ? (
+              <AppDetail key={sub} name={sub} tab={extra} component={route.segments[3]} />
+            ) : (
+              <Cluster tab={section} />
+            ))}
+          {tab === "delivery" && <Delivery />}
+          {tab === "jarvis" && <Jarvis tab={section} />}
+          {tab === "settings" && <Settings />}
+          {tab === "more" && <More />}
+        </div>
+        {!inChat && <RunBar />}
       </main>
 
-      <TabBar items={PHONE_TABS} active={tab} onSelect={(id) => navigate(id)} badges={badges} />
+      <TabBar items={PHONE_TABS} active={tab === "settings" ? "more" : tab} onSelect={(id) => navigate(id)} badges={badges} />
     </div>
   );
+}
+
+/**
+ * While a text box has the focus the phone hides the tab bar, to leave room for
+ * the keyboard. Pressing a button would take the focus, bring the bar back and
+ * move the button from under the finger before the tap lands, so presses on
+ * buttons and links leave the focus where it is.
+ */
+function keepTyping(event: MouseEvent) {
+  const typing = document.activeElement?.matches("textarea, input");
+  if (typing && (event.target as Element).closest("button, a")) event.preventDefault();
 }
 
 export default function App() {
   return (
     <LearnModeProvider>
       <StatusProvider>
-        <Shell />
+        <ChatProvider>
+          <Shell />
+        </ChatProvider>
       </StatusProvider>
     </LearnModeProvider>
   );

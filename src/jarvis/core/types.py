@@ -80,6 +80,7 @@ class Problem(BaseModel):
 class StatusCounts(BaseModel):
     nodes: int = 0
     nodes_ready: int = 0
+    pods: int = 0
     unhealthy_pods: int = 0
     argo_apps: int = 0
     argo_unhealthy: int = 0

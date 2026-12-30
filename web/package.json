@@ -12,6 +12,9 @@
     "pwa-assets": "./scripts/pwa-assets.sh"
   },
   "dependencies": {
+    "@fontsource/ibm-plex-sans": "^6.0.1",
+    "@fontsource/jetbrains-mono": "^6.0.1",
+    "@fontsource/rajdhani": "^6.0.0",
     "lucide-react": "^1.64.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",

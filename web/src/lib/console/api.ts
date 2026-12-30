@@ -46,7 +46,8 @@ export const consoleApi = {
   manifest: (kind: ManifestKind, namespace: string, name: string) =>
     get<Record<string, unknown>>(`/api/k8s/manifest/${kind}/${seg(namespace)}/${seg(name)}`),
 
-  delivery: () => get<DeliveryOverview>("/api/delivery/overview"),
+  /** Answers from the server's cache; `force` waits for GitHub and GHCR. */
+  delivery: (force = false) => get<DeliveryOverview>(`/api/delivery/overview${force ? "?refresh=true" : ""}`),
 
   status: () => get<StatusView>("/api/status"),
   gateway: (hours = 24) => get<GatewayView>(`/api/gateway?hours=${hours}`),

@@ -120,10 +120,10 @@ function AlertCard({ alert }: { alert: AlertView }) {
       header={
         <>
           <GlowDot tone={tone} />
-          <span className={`font-display text-xs font-bold tracking-[0.22em] uppercase ${TONE[tone].text}`}>{alert.severity || "?"}</span>
+          <span className={`font-display text-xs font-bold first-letter:uppercase ${TONE[tone].text}`}>{alert.severity || "?"}</span>
           <span className="font-mono text-[13px] font-medium text-ink-200">{alert.name}</span>
-          {muted && <span className="font-mono text-[10px] tracking-[0.1em] text-ink-500 uppercase">{alert.state}</span>}
-          <span className="font-mono text-[11px] text-ink-600" title={alert.starts_at ?? undefined}>
+          {muted && <span className="text-[10px] text-ink-500 first-letter:uppercase">{alert.state}</span>}
+          <span className="font-mono text-[11px] text-ink-500" title={alert.starts_at ?? undefined}>
             firing {age(alert.age)}
           </span>
           <span className="ml-auto flex items-center gap-3.5">
@@ -132,7 +132,7 @@ function AlertCard({ alert }: { alert: AlertView }) {
                 href={alert.runbook_url}
                 target="_blank"
                 rel="noreferrer"
-                className="font-mono text-[11px] font-medium tracking-[0.1em] text-ink-500 hover:text-ink-200"
+                className="font-mono text-[11px] text-ink-500 hover:text-ink-200"
               >
                 runbook ↗
               </a>
@@ -149,13 +149,13 @@ function AlertCard({ alert }: { alert: AlertView }) {
           {alert.namespace || alert.target ? (
             <>
               {alert.namespace && <span className="text-ultron-300">{alert.namespace}</span>}
-              {alert.namespace && alert.target && <span className="text-ink-700"> / </span>}
+              {alert.namespace && alert.target && <span className="text-ink-500"> / </span>}
               <span className="text-ink-200">{alert.target}</span>
             </>
           ) : (
             <span className="text-ink-500">cluster-wide</span>
           )}
-          {alert.container && <span className="text-ink-600"> · container {alert.container}</span>}
+          {alert.container && <span className="text-ink-500"> · container {alert.container}</span>}
         </p>
         {(alert.description || alert.summary) && <Aside>{alert.description || alert.summary}</Aside>}
         {problem && <p className="font-mono text-[10px] text-rose-300">{problem}</p>}
@@ -183,9 +183,9 @@ function TargetsDown({ targets }: { targets: TargetView[] }) {
                 <p className="flex items-center gap-2">
                   <GlowDot tone="bad" size="sm" />
                   <span className="text-ink-200">{target.job}</span>
-                  <span className="ml-auto text-[10px] tracking-[0.1em] text-rose-300 uppercase">{target.health}</span>
+                  <span className="ml-auto text-[10px] text-rose-300 first-letter:uppercase">{target.health}</span>
                 </p>
-                <p className="mt-0.5 truncate text-[10px] text-ink-600">{target.url}</p>
+                <p className="mt-0.5 truncate text-[10px] text-ink-500">{target.url}</p>
                 {target.last_error && <p className="mt-0.5 border-l border-rose-400/30 pl-3 font-sans text-[11px] text-rose-300">{target.last_error}</p>}
               </li>
             ))}

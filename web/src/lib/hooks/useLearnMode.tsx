@@ -11,13 +11,13 @@ const Context = createContext<LearnMode>({ on: false, toggle: () => undefined })
 
 function stored(): boolean {
   try {
-    return localStorage.getItem(KEY) !== "off";
+    return localStorage.getItem(KEY) === "on";
   } catch {
-    return true;
+    return false;
   }
 }
 
-/** Whether the console explains itself. On by default — this is a gym. */
+/** Whether the console explains itself. Off by default: turned on, it adds a lesson to every panel. */
 export function LearnModeProvider({ children }: { children: ReactNode }) {
   const [on, setOn] = useState(stored);
 

@@ -8,15 +8,17 @@ import { PodTable } from "../components/cluster/PodTable";
 import { refOpener, type Selection } from "../components/cluster/selection";
 import { WorkloadDrawer } from "../components/cluster/WorkloadDrawer";
 import { ComponentRow } from "../components/delivery/ComponentRow";
-import { argoTone } from "../components/delivery/status";
-import { BracketTabs, HudPage, HudPanel, LiveStamp, RefreshButton } from "../components/hud";
+import { ArrowUpRight, ChevronLeft } from "lucide-react";
+import { ActionButton, ActionLink, ChipTabs, HudPage, HudPanel, LiveStamp, RefreshButton } from "../components/hud";
 import { Empty, ErrorNote, LearnCommand, Loading } from "../components/ui/primitives";
 import { TONE } from "../components/ui/tone";
 import { consoleApi } from "../lib/console/api";
+import { askJarvis } from "../lib/handoff";
 import { appNamespace, namespaceEntry } from "../lib/console/apps";
 import { podHealthy } from "../lib/console/derive";
 import { kubectl } from "../lib/console/kubectl";
 import type { AppDelivery } from "../lib/console/types";
+import { useDelivery } from "../lib/hooks/useDelivery";
 import { usePolling } from "../lib/hooks/usePolling";
 import { href, navigate } from "../lib/route";
 
@@ -24,8 +26,10 @@ const TABS = ["logs", "pods", "map", "delivery", "events"] as const;
 type AppTab = (typeof TABS)[number];
 
 const PODS_MS = 10_000;
-/** Delivery asks GHCR and GitHub on every call; it feeds the header and the delivery tab. */
-const DELIVERY_MS = 60_000;
+const NETWORK_MS = 60_000;
+
+const checkUp = (name: string) =>
+  `Check the app in namespace ${name}: its pods and restarts, the recent logs, what it uses and whether the newest build is deployed. Tell me in a few lines whether anything needs doing.`;
 
 /**
  * One app — a namespace — with its logs one click from the apps grid.
@@ -38,10 +42,10 @@ export function AppDetail({ name, tab: rawTab, component }: { name: string; tab?
   const tab: AppTab = TABS.includes(rawTab as AppTab) ? (rawTab as AppTab) : "logs";
   const [selection, setSelection] = useState<Selection>(null);
 
-  const workloads = usePolling(() => consoleApi.workloads(name), PODS_MS, name);
-  const pods = usePolling(() => consoleApi.pods(name), PODS_MS, name);
-  const network = usePolling(() => consoleApi.network(name), DELIVERY_MS, name);
-  const delivery = usePolling(consoleApi.delivery, DELIVERY_MS);
+  const workloads = usePolling(() => consoleApi.workloads(name), PODS_MS, name, { cache: `workloads.${name}`, memoryOnly: true });
+  const pods = usePolling(() => consoleApi.pods(name), PODS_MS, name, { cache: `pods.${name}`, memoryOnly: true });
+  const network = usePolling(() => consoleApi.network(name), NETWORK_MS, name, { cache: `network.${name}`, memoryOnly: true });
+  const delivery = useDelivery();
 
   const apps = delivery.data?.apps ?? [];
   const app = apps.find((a) => a.name === name) ?? apps.find((a) => appNamespace(a) === name);
@@ -51,39 +55,46 @@ export function AppDetail({ name, tab: rawTab, component }: { name: string; tab?
   const unhealthy = allPods.filter((p) => !podHealthy(p)).length;
   const refreshing = workloads.refreshing || pods.refreshing;
 
+  const actions = (
+    <>
+      <ActionButton look="primary" onClick={() => askJarvis(checkUp(name))}>
+        Ask Ultron
+      </ActionButton>
+      {entry?.url && (
+        <ActionLink href={entry.url} target="_blank" rel="noreferrer">
+          Open <ArrowUpRight className="size-4.5" />
+        </ActionLink>
+      )}
+    </>
+  );
+
   return (
     <HudPage
       title={name}
-      subtitle={
-        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          <a href={href("cluster", "apps")} className="font-mono text-ink-500 hover:text-ink-200">
-            ← apps
-          </a>
-          {entry?.host && <span className="font-mono text-ink-500">{entry.host}</span>}
-          {app && (
-            <span className={`font-mono ${TONE[argoTone(app)].text}`}>
-              argo {app.sync} · {app.health}
-            </span>
-          )}
-        </span>
+      back={
+        <a
+          href={href("cluster", "apps")}
+          aria-label="Back to the apps"
+          className="-ml-3 grid size-12 shrink-0 place-items-center rounded-full text-ink-300 hover:bg-white/6 hover:text-white"
+        >
+          <ChevronLeft className="size-5" />
+        </a>
       }
-      live={refreshing}
-      status={<LiveStamp error={Boolean(workloads.error || pods.error)} every={PODS_MS} />}
+      status={
+        entry ? (
+          <span className={TONE[entry.tone].text}>{entry.line}</span>
+        ) : (
+          <LiveStamp error={Boolean(workloads.error || pods.error)} every={PODS_MS} />
+        )
+      }
+      subtitle={entry?.host && <span className="font-mono">{entry.host}</span>}
       actions={
         <>
-          {entry?.url && (
-            <a
-              href={entry.url}
-              target="_blank"
-              rel="noreferrer"
-              className="flex items-center border border-ultron-500/70 bg-ultron-500/10 px-3.5 py-1.5 font-display text-xs font-semibold tracking-[0.2em] text-ultron-300 uppercase hover:bg-ultron-500/22 hover:text-ink-200"
-            >
-              open ↗
-            </a>
-          )}
+          <span className="hidden gap-2 md:flex">{actions}</span>
           <RefreshButton onClick={() => [workloads, pods, network, delivery].forEach((p) => p.refresh())} refreshing={refreshing} />
         </>
       }
+      footer={<div className="flex shrink-0 gap-2 border-t border-white/6 bg-ink-950 px-5 pt-3 pb-7 *:flex-1 md:hidden">{actions}</div>}
       overlay={
         <>
           {selection?.kind === "pod" && (
@@ -99,15 +110,15 @@ export function AppDetail({ name, tab: rawTab, component }: { name: string; tab?
 
       <AppComponents workloads={allWorkloads} pods={allPods} onSelect={setSelection} />
 
-      <BracketTabs
+      <ChipTabs
         value={tab}
         onChange={(next) => navigate("cluster", "apps", name, next)}
         tabs={[
-          { id: "logs", label: "logs" },
-          { id: "pods", label: unhealthy ? `pods ⚠` : "pods", count: allPods.length },
-          { id: "map", label: "map" },
-          { id: "delivery", label: "delivery" },
-          { id: "events", label: "events" },
+          { id: "logs", label: "Logs" },
+          { id: "pods", label: unhealthy ? "Pods ⚠" : "Pods", count: allPods.length },
+          { id: "map", label: "Map" },
+          { id: "delivery", label: "Delivery" },
+          { id: "events", label: "Events" },
         ]}
       />
 

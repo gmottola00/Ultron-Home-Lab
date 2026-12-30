@@ -8,7 +8,7 @@ import { gb } from "./format";
 export function GpuCard({ gpu, fallback, hasLocal }: { gpu: GpuState | null; fallback: string; hasLocal: boolean }) {
   if (!gpu) {
     return (
-      <HudCard eyebrow="gpu node" title="not probed">
+      <HudCard eyebrow="GPU node" title="not probed">
         <div className="px-4 sm:px-6 pt-2 pb-5">
           <Aside>
             <span className="font-mono">JARVIS_OLLAMA_URL</span> is not set, so Ultron cannot tell whether the GPU machine is on.
@@ -28,7 +28,7 @@ export function GpuCard({ gpu, fallback, hasLocal }: { gpu: GpuState | null; fal
   ];
 
   return (
-    <HudCard eyebrow="gpu node" title={host} note={<span className={TONE[tone].text}>{gpu.up ? "ollama answering" : "not answering"}</span>}>
+    <HudCard eyebrow="GPU node" title={host} note={<span className={TONE[tone].text}>{gpu.up ? "ollama answering" : "not answering"}</span>}>
       <div className="grid gap-5 px-4 sm:px-6 pt-3.5 pb-5.5 md:grid-cols-2">
         <div className="flex flex-col gap-2">
           {facts.map(([k, v, color]) => (
@@ -36,7 +36,7 @@ export function GpuCard({ gpu, fallback, hasLocal }: { gpu: GpuState | null; fal
           ))}
         </div>
         <div className="flex flex-col gap-2.5">
-          <span className="font-mono text-[10px] font-medium tracking-[0.2em] text-ink-600 uppercase">in vram · /api/ps</span>
+          <span className="text-[10px] font-medium text-ink-500 first-letter:uppercase">in vram · /api/ps</span>
           {gpu.up ? (
             gpu.resident.length ? (
               <>
@@ -49,7 +49,7 @@ export function GpuCard({ gpu, fallback, hasLocal }: { gpu: GpuState | null; fal
               <Quiet>Nothing loaded. The first call to a local model waits for it to load.</Quiet>
             )
           ) : (
-            <p className="border border-dashed border-ink-800 px-3.5 py-3 text-[12.5px] leading-normal text-ink-500">
+            <p className="rounded-2xl bg-ink-950/60 px-4 py-3 text-[12.5px] leading-normal text-ink-500">
               Ollama does not answer. local/* show as offline, and a message sent to one asks before {fallback} answers it.
             </p>
           )}
@@ -57,7 +57,7 @@ export function GpuCard({ gpu, fallback, hasLocal }: { gpu: GpuState | null; fal
             <HudButton variant="ghost" disabled title="Not built yet">
               wake on lan
             </HudButton>
-            <span className="font-mono text-[11px] text-ink-600">arrives with P2 · home__wake</span>
+            <span className="font-mono text-[11px] text-ink-500">arrives with P2 · home__wake</span>
           </div>
         </div>
       </div>

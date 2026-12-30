@@ -48,7 +48,7 @@ export function ModelCard({
         <>
           <GlowDot tone={tone} />
           <span className="min-w-0 truncate font-mono text-sm font-medium text-ink-200">{model.id}</span>
-          <span className="ml-auto border border-ink-800 px-2 py-px font-display text-[11px] font-semibold tracking-[0.18em] text-ink-400 uppercase">
+          <span className="ml-auto rounded-full bg-white/8 px-3 py-0.5 text-[11px] text-ink-300 first-letter:uppercase">
             {kind}
           </span>
         </>
@@ -72,7 +72,7 @@ export function ModelCard({
           </>
         )}
       </div>
-      <p className="border-t border-ink-850 px-4 py-2.5 text-xs leading-snug text-ink-500">{NOTE[kind]}</p>
+      <p className="border-t border-white/6 px-4 py-2.5 text-xs leading-snug text-ink-500">{NOTE[kind]}</p>
     </ToneCard>
   );
 }

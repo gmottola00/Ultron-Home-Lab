@@ -18,12 +18,12 @@ export function BudgetPanel({ budget, gateway }: { budget: Budget | null; gatewa
           {budget.max_budget !== null && (
             <div className="h-1.5 bg-ink-850">
               <div
-                className={`h-full shadow-[0_0_8px] ${spendTone(budget.spend, budget.max_budget) === "idle" ? "bg-ultron-500 shadow-ultron-500" : `${TONE[spendTone(budget.spend, budget.max_budget)].dot} ${TONE[spendTone(budget.spend, budget.max_budget)].glow}`}`}
+                className={`h-full rounded-full ${spendTone(budget.spend, budget.max_budget) === "idle" ? "bg-ultron-500" : `${TONE[spendTone(budget.spend, budget.max_budget)].dot}`}`}
                 style={{ width: `${Math.min(100, (budget.spend / (budget.max_budget || 1)) * 100)}%` }}
               />
             </div>
           )}
-          <span className="font-mono text-[11px] text-ink-600">
+          <span className="font-mono text-[11px] text-ink-500">
             {budget.reset_at ? `resets ${resetDay(budget.reset_at)} · ` : ""}local models cost nothing
           </span>
         </div>

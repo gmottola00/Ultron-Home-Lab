@@ -31,8 +31,8 @@ export function NodeCard({
   const podsUsed = percent(node.pods_running, node.pods_capacity);
   const facts: [string, string][] = [
     ["version", node.version],
-    ["ip", node.internal_ip],
-    ["os", node.os_image],
+    ["IP", node.internal_ip],
+    ["OS", node.os_image],
     ["kernel", node.kernel],
     ["runtime", node.runtime],
     ["arch", node.architecture],
@@ -50,10 +50,10 @@ export function NodeCard({
         <>
           {node.unschedulable && <Badge tone="warn">cordoned</Badge>}
           <span
-            className={`flex items-center gap-1.5 font-mono text-[11px] font-medium tracking-[0.15em] ${node.ready ? "text-emerald-300" : "text-rose-300"}`}
+            className={`flex items-center gap-2 text-[11px] ${node.ready ? "text-emerald-300" : "text-rose-300"}`}
           >
             <GlowDot tone={node.ready ? "ok" : "bad"} />
-            {node.ready ? "READY" : "NOT READY"}
+            {node.ready ? "Ready" : "Not ready"}
           </span>
         </>
       }
@@ -63,14 +63,14 @@ export function NodeCard({
       <div className="grid gap-8 px-4 sm:px-6 pt-5 pb-6 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <div className="grid grid-cols-3 content-start gap-x-2 gap-y-5 sm:grid-cols-5">
           <Gauge
-            label="cpu req"
+            label="CPU req"
             kind="request"
             value={cpuReq}
             color={TONE_COLOR[pressure(cpuReq)]}
             detail={`${cpu(node.requested_cpu_milli)} / ${cpu(node.allocatable_cpu_milli)} cores`}
           />
           <Gauge
-            label="mem req"
+            label="Memory req"
             kind="request"
             value={memReq}
             color={TONE_COLOR[pressure(memReq)]}
@@ -86,14 +86,14 @@ export function NodeCard({
           {usage && (
             <>
               <Gauge
-                label="cpu live"
+                label="CPU now"
                 kind="live"
                 value={percent(usage.cpu_milli, node.allocatable_cpu_milli)}
                 color={TONE_COLOR.ok}
                 detail={`${cpu(usage.cpu_milli)} cores`}
               />
               <Gauge
-                label="mem live"
+                label="Memory now"
                 kind="live"
                 value={percent(usage.memory_bytes, node.allocatable_memory_bytes)}
                 color={TONE_COLOR.ok}
@@ -103,17 +103,17 @@ export function NodeCard({
           )}
         </div>
 
-        <div className="flex min-w-0 flex-col gap-3.5 border-ultron-500/15 lg:border-l lg:pl-7">
+        <div className="flex min-w-0 flex-col gap-3.5 border-white/6 lg:border-l lg:pl-7">
           <div className="flex flex-col gap-1.5">
             {facts.map(([key, value]) => (
               <Leader
                 key={key}
-                label={<span className="tracking-[0.08em] text-ink-600 uppercase">{key}</span>}
-                value={value ? <span className="text-ink-200">{value}</span> : <span className="text-ink-800">—</span>}
+                label={<span className=" text-ink-500 first-letter:uppercase">{key}</span>}
+                value={value ? <span className="text-ink-200">{value}</span> : <span className="text-ink-500">—</span>}
               />
             ))}
           </div>
-          <div className="grid grid-cols-4 gap-px border border-ink-850 bg-ink-850">
+          <div className="grid grid-cols-4 gap-px overflow-hidden rounded-2xl bg-ink-850">
             {node.conditions.map((c) => {
               // Ready is the one condition that should be True; the pressures should be False.
               const bad = c.type === "Ready" ? c.status !== "True" : c.status === "True";
