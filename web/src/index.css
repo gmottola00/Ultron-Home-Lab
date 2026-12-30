@@ -45,17 +45,34 @@ body {
   height: 100%;
 }
 
+/* What shows if anything is left uncovered below the page: the tab bar's colour. */
+html {
+  background: var(--color-ink-900);
+}
+
+/* An installed app that iOS draws under the status bar gets a viewport shorter
+ * than the screen by that bar's height, so the tab bar floated above an empty
+ * strip. iOS only does it while the document is shorter than the screen: this
+ * makes it as tall. Capped, so it never scrolls where the viewport is right.
+ * https://bugs.webkit.org/show_bug.cgi?id=301108 */
+@media (display-mode: standalone) {
+  html {
+    min-height: min(100lvh, calc(100% + env(safe-area-inset-top)));
+  }
+}
+
 /* Pinned to the screen's edges rather than sized by height, so the tab bar
  * always meets the bottom edge and the window itself never scrolls (each
- * page scrolls its own column). The status bar is opaque (`black` in
- * index.html, as Alfred's `default`), so the page starts below it. */
+ * page scrolls its own column). The status bar is meant to be opaque (`black`
+ * in index.html), but an icon added before that keeps drawing under it. */
 #root {
   position: fixed;
   inset: 0;
+  background: var(--color-ink-950);
 }
 
 body {
-  @apply bg-ink-950 text-ink-200 font-sans antialiased;
+  @apply text-ink-200 font-sans antialiased;
 }
 
 ::selection {
