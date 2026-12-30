@@ -11,6 +11,7 @@ import type {
   NetworkView,
   PodDetail,
   Problem,
+  StatusHistory,
   StatusView,
   WorkloadDetail,
   WorkloadSummary,
@@ -50,6 +51,9 @@ export const consoleApi = {
   delivery: (force = false) => get<DeliveryOverview>(`/api/delivery/overview${force ? "?refresh=true" : ""}`),
 
   status: () => get<StatusView>("/api/status"),
+
+  /** The last 24 hours, hour by hour; no hours at all without Prometheus. */
+  statusHistory: () => get<StatusHistory>("/api/status/history"),
   gateway: (hours = 24) => get<GatewayView>(`/api/gateway?hours=${hours}`),
   /** The investigation prompt for one status problem — what its "Investigate" button sends. */
   statusBrief: (problem: Pick<Problem, "kind" | "namespace" | "name">) =>

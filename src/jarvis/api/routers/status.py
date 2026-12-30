@@ -27,9 +27,18 @@ from jarvis.api.deps import Services, services
 from jarvis.api.fetch import attempt, upstream_http_error
 from jarvis.api.routers.gateway import merge_models
 from jarvis.core.console import AlertView, EventRecord, KeyUsage, ModelUsage, PodDetail
-from jarvis.core.types import ArgoAppStatus, NodeStatus, Problem, StatusCounts, StatusView
+from jarvis.core.types import (
+    AppHealth,
+    ArgoAppStatus,
+    NodeStatus,
+    Problem,
+    StatusCounts,
+    StatusHistory,
+    StatusHour,
+    StatusView,
+)
 from jarvis.exceptions import ConfigurationError, UpstreamError
-from jarvis.tools import alertmanager, argocd, k8s
+from jarvis.tools import alertmanager, argocd, k8s, prometheus
 
 router = APIRouter(prefix="/api/status", tags=["status"])
 
@@ -109,6 +118,43 @@ def _made_good(pod: PodDetail, pods: list[PodDetail]) -> bool:
         p.phase == "Succeeded" and p.created_at is not None and p.created_at > pod.created_at and _task_of(p) == task
         for p in pods
     )
+
+
+#: A pod this young may simply be starting; a rollout must not look like an outage.
+SETTLING = timedelta(minutes=2)
+
+
+def _settling(pod: PodDetail) -> bool:
+    if pod.created_at is None or pod.phase == "Failed" or pod.reason in _BROKEN_REASONS:
+        return False
+    return datetime.now(timezone.utc) - pod.created_at < SETTLING
+
+
+def _health(name: str, namespace: str, pods: list[PodDetail], argo: str = "Healthy") -> AppHealth:
+    """``pods`` is what should be running: finished Jobs left out, recovered ones too."""
+    unwell = sum(1 for p in pods if _needs_look(p) and not _settling(p))
+    state: Literal["ok", "hurt", "down"] = "ok"
+    if argo == "Missing" or (pods and unwell == len(pods)):
+        state = "down"
+    elif unwell or argo == "Degraded":
+        state = "hurt"
+    return AppHealth(
+        name=name, namespace=namespace, state=state, pods=len(pods), pods_ready=sum(1 for p in pods if p.healthy)
+    )
+
+
+def _app_health(argo: list[ArgoAppStatus], pods: list[PodDetail], nodes: list[NodeStatus]) -> list[AppHealth]:
+    """The lab's own apps (what ``apps/`` in Git deploys), then one entry for all it runs on."""
+    current = [p for p in pods if p.phase != "Succeeded" and not _made_good(p, pods)]
+    mine: dict[str, ArgoAppStatus] = {}
+    for app in sorted(argo, key=lambda a: a.name):
+        if app.path.startswith("apps/"):
+            mine.setdefault(app.namespace or app.name, app)
+    rows = [_health(a.name, ns, [p for p in current if p.namespace == ns], a.health) for ns, a in mine.items()]
+    platform = _health("platform", "", [p for p in current if p.namespace not in mine])
+    if platform.state == "ok" and any(not n.ready for n in nodes):
+        platform.state = "hurt"
+    return [*rows, platform]
 
 
 def _node_problems(nodes: list[NodeStatus]) -> list[Problem]:
@@ -306,6 +352,7 @@ async def status(svc: Services = Depends(services)) -> StatusView:
     nodes, apps, alerts, events = nodes or [], apps or [], alerts or [], events or []
     live_pods = None if pods is None else {f"{p.namespace}/Pod/{p.name}" for p in pods}
     total_pods = len(pods or [])
+    health = _app_health(apps, pods, nodes) if pods and apps else []
     everything = pods or []
     pods = [p for p in everything if _needs_look(p) and not _made_good(p, everything)]
     pending = svc.audit.pending()
@@ -342,7 +389,56 @@ async def status(svc: Services = Depends(services)) -> StatusView:
         approvals=len(pending),
         gpu_up=gpu.up if gpu is not None else None,
     )
-    return StatusView(problems=problems, counts=counts, errors=errors)
+    return StatusView(problems=problems, counts=counts, apps=health, errors=errors)
+
+
+HISTORY_HOURS = 24
+#: How often the past is sampled, in minutes. A gap shorter than this may be missed.
+HISTORY_STEP = 5
+#: Fewer replicas available than wanted. Not "unavailable replicas": those also count
+#: the extra pod of a healthy rollout, and every deploy would look like an outage.
+_SHORT = (
+    "max by (namespace) ("
+    "(kube_deployment_spec_replicas - kube_deployment_status_replicas_available > 0)"
+    " or (kube_statefulset_replicas - kube_statefulset_status_replicas_ready > 0)"
+    " or (kube_daemonset_status_desired_number_scheduled - kube_daemonset_status_number_ready > 0)"
+    ")"
+)
+_KNOWN = "count(kube_deployment_spec_replicas)"
+
+
+@router.get("/history", response_model=StatusHistory)
+async def history() -> StatusHistory:
+    """The last 24 hours, hour by hour: which namespaces were short of replicas, and for how long."""
+    try:
+        client = prometheus.provider.get()
+    except ConfigurationError:
+        return StatusHistory()
+    now = datetime.now(timezone.utc)
+    first = now.replace(minute=0, second=0, microsecond=0) - timedelta(hours=HISTORY_HOURS - 1)
+    step = f"{HISTORY_STEP}m"
+    try:
+        short, known = await asyncio.gather(
+            client.query_range(_SHORT, start=first, end=now, step=step),
+            client.query_range(_KNOWN, start=first, end=now, step=step),
+        )
+    except UpstreamError as exc:
+        raise upstream_http_error(exc) from exc
+
+    hours = [StatusHour(start=first + timedelta(hours=i)) for i in range(HISTORY_HOURS)]
+
+    def hour_of(sample: list[Any]) -> StatusHour:
+        return hours[min(HISTORY_HOURS - 1, max(0, int((float(sample[0]) - first.timestamp()) // 3600)))]
+
+    for series in known:
+        for sample in series["values"]:
+            hour_of(sample).known = True
+    for series in short:
+        namespace = series["metric"].get("namespace", "")
+        for sample in series["values"]:
+            down = hour_of(sample).down
+            down[namespace] = min(60, down.get(namespace, 0) + HISTORY_STEP)
+    return StatusHistory(hours=hours, fetched_at=now)
 
 
 async def _pod_brief(namespace: str, name: str) -> str:

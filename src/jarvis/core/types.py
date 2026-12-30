@@ -90,16 +90,54 @@ class StatusCounts(BaseModel):
     """None when there is no GPU host to probe."""
 
 
+class AppHealth(BaseModel):
+    """One app of the lab, reduced to "does it work?". A plate of the mask on the status page."""
+
+    name: str
+    namespace: str = ""
+    """Empty for the one entry that stands for everything the lab itself runs on."""
+
+    state: Literal["ok", "hurt", "down"] = "ok"
+    """``hurt``: something in it is broken but not all of it. ``down``: nothing in it works."""
+
+    pods: int = 0
+    pods_ready: int = 0
+
+
+class StatusHour(BaseModel):
+    """What the lab was like in one clock hour."""
+
+    start: datetime
+    known: bool = False
+    """False when Prometheus has nothing for it: no reading is not the same as no trouble."""
+
+    down: dict[str, int] = Field(default_factory=dict)
+    """Namespace → minutes in which one of its workloads had fewer replicas than it wants."""
+
+
+class StatusHistory(BaseModel):
+    hours: list[StatusHour] = Field(default_factory=list)
+    """The last 24, oldest first; the last one is the current, unfinished hour. Empty without Prometheus."""
+
+    fetched_at: datetime = Field(default_factory=_now)
+
+
 class StatusView(BaseModel):
     """The answer to "is everything fine?": every problem, worst first."""
 
     problems: list[Problem] = Field(default_factory=list)
     counts: StatusCounts = Field(default_factory=StatusCounts)
+    apps: list[AppHealth] = Field(default_factory=list)
+    """Empty when ArgoCD or the cluster did not answer: then nobody knows which apps there are."""
+
     errors: dict[str, str] = Field(default_factory=dict)
     fetched_at: datetime = Field(default_factory=_now)
 
 
 __all__ = [
+    "AppHealth",
+    "StatusHistory",
+    "StatusHour",
     "ArgoAppStatus",
     "NodeStatus",
     "PodStatus",
