@@ -45,7 +45,14 @@ _NAMESPACE = re.compile(r'namespace="([^"]*)"')
 _POD = re.compile(r'pod=~"([^"]*)"')
 
 
+#: What the whole machine has in use: bytes of memory, cores of CPU.
+_MACHINE = {"MemAvailable": 13.4 * 1024 * _MI, 'mode!="idle"': 2.4}
+
+
 def _samples(promql: str) -> list[tuple[dict[str, str], float]]:
+    if "node_" in promql:
+        nobody: dict[str, str] = {}
+        return [(nobody, value) for text, value in _MACHINE.items() if text in promql]
     field = next((f for metric, f in _METRICS.items() if metric in promql), None)
     if field is None:
         return []

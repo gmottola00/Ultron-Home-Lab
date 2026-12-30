@@ -59,10 +59,10 @@ async def test_chunks_are_recut_on_newlines() -> None:
     ],
 )
 def test_workload_from_owner_reference(owner: str, workload: str) -> None:
-    from jarvis.api.routers.status import _workload_of
+    from jarvis.api.routers.status import workload_of
     from jarvis.core.console import PodDetail
 
-    assert _workload_of(PodDetail(namespace="ns", name="p", phase="Running", owner=owner)) == workload
+    assert workload_of(PodDetail(namespace="ns", name="p", phase="Running", owner=owner)) == workload
 
 
 async def _forever(tag: str) -> AsyncIterator[str]:

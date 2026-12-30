@@ -438,6 +438,48 @@ export interface AppHealth {
   pods_ready: number;
 }
 
+/** One pod of an app: a pair of ribs on the cluster page. */
+export interface SpinePod {
+  name: string;
+  /** What it is within its app: `web` for `tickup-web-8c9d7f6b5-zx8vn`. */
+  part: string;
+  state: "ok" | "starting" | "bad";
+  reason: string;
+  restarts: number;
+  /** null when nobody measures it, or not yet. */
+  memory_bytes: number | null;
+  cpu_milli: number | null;
+}
+
+/** One namespace of the lab: a vertebra on the cluster page. */
+export interface SpineApp extends AppHealth {
+  /** Part of what the apps stand on, not one of them. */
+  platform: boolean;
+  /** When the first of its broken pods stopped being ready. */
+  since: string | null;
+  parts: SpinePod[];
+}
+
+export interface Machine {
+  /** Empty when there is more than one node. */
+  name: string;
+  nodes: number;
+  ready: number;
+  memory_bytes: number;
+  memory_used_bytes: number | null;
+  cpu_milli: number;
+  cpu_used_milli: number | null;
+}
+
+export interface ClusterView {
+  apps: SpineApp[];
+  machine: Machine;
+  /** Whether Prometheus says what the pods use. */
+  measured: boolean;
+  errors: Record<string, string>;
+  fetched_at: string;
+}
+
 export interface StatusHour {
   start: string;
   /** False when Prometheus has no reading: not the same as no trouble. */

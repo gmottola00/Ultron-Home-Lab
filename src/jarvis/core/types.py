@@ -104,6 +104,56 @@ class AppHealth(BaseModel):
     pods_ready: int = 0
 
 
+class SpinePod(BaseModel):
+    """One pod of an app: a pair of ribs on the cluster page."""
+
+    name: str
+    part: str
+    """What it is within its app: ``web`` for ``tickup-web-8c9d7f6b5-zx8vn``."""
+
+    state: Literal["ok", "starting", "bad"] = "ok"
+    reason: str = ""
+    restarts: int = 0
+    memory_bytes: int | None = None
+    """None when nobody measures it, or not yet: not the same as using nothing."""
+
+    cpu_milli: int | None = None
+
+
+class SpineApp(AppHealth):
+    """One namespace of the lab: a vertebra on the cluster page."""
+
+    platform: bool = False
+    """Part of what the apps stand on, not one of them."""
+
+    since: datetime | None = None
+    """When the first of its broken pods stopped being ready."""
+
+    parts: list[SpinePod] = Field(default_factory=list)
+
+
+class Machine(BaseModel):
+    """The nodes together: what they have and what is in use."""
+
+    name: str = ""
+    nodes: int = 0
+    ready: int = 0
+    memory_bytes: int = 0
+    memory_used_bytes: int | None = None
+    cpu_milli: int = 0
+    cpu_used_milli: int | None = None
+
+
+class ClusterView(BaseModel):
+    apps: list[SpineApp] = Field(default_factory=list)
+    machine: Machine = Field(default_factory=Machine)
+    measured: bool = False
+    """Whether Prometheus says what the pods use."""
+
+    errors: dict[str, str] = Field(default_factory=dict)
+    fetched_at: datetime = Field(default_factory=_now)
+
+
 class StatusHour(BaseModel):
     """What the lab was like in one clock hour."""
 
@@ -135,6 +185,10 @@ class StatusView(BaseModel):
 
 
 __all__ = [
+    "ClusterView",
+    "Machine",
+    "SpineApp",
+    "SpinePod",
     "AppHealth",
     "StatusHistory",
     "StatusHour",

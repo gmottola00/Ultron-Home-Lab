@@ -37,7 +37,7 @@ from jarvis.agent.nodes.router import classify
 from jarvis.agent.policy import build_policy
 from jarvis.agent.prompts import ROUTER_SYSTEM, build_system
 from jarvis.api.deps import Services, services
-from jarvis.api.routers import alerts, chat, console, delivery, gateway, health, projects, push, status
+from jarvis.api.routers import alerts, chat, cluster, console, delivery, gateway, health, projects, push, status
 from jarvis.notify import Notifier, build_notifier
 from jarvis.notify.approvals import notify_approval
 from jarvis.settings import Settings, get_settings
@@ -181,7 +181,7 @@ def create_app(*, llm: Any = None, notifier: Notifier | None = None) -> FastAPI:
     app.include_router(make_approvals_router(services))
     app.include_router(status.router)
     app.include_router(make_runs_router(services))
-    for module in (console, delivery, projects, alerts, gateway, push):
+    for module in (cluster, console, delivery, projects, alerts, gateway, push):
         app.include_router(module.router)
 
     _mount_spa(app)

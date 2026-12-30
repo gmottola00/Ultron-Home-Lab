@@ -78,7 +78,7 @@ def _app_link(namespace: str, tab: str) -> str:
     return f"#cluster/apps/{namespace}/{tab}"
 
 
-def _workload_of(pod: PodDetail) -> str:
+def workload_of(pod: PodDetail) -> str:
     """The workload that owns a pod, read from its owner reference.
 
     A Deployment owns its pods through a ReplicaSet named ``<deployment>-<template hash>``;
@@ -91,7 +91,7 @@ def _workload_of(pod: PodDetail) -> str:
     return owner if kind in {"StatefulSet", "DaemonSet"} else ""
 
 
-def _needs_look(pod: PodDetail) -> bool:
+def needs_look(pod: PodDetail) -> bool:
     """Not Running-and-ready. A finished Job pod (Succeeded) is done, not broken."""
     return pod.phase != "Succeeded" and not pod.healthy
 
@@ -124,15 +124,15 @@ def _made_good(pod: PodDetail, pods: list[PodDetail]) -> bool:
 SETTLING = timedelta(minutes=2)
 
 
-def _settling(pod: PodDetail) -> bool:
+def settling(pod: PodDetail) -> bool:
     if pod.created_at is None or pod.phase == "Failed" or pod.reason in _BROKEN_REASONS:
         return False
     return datetime.now(timezone.utc) - pod.created_at < SETTLING
 
 
-def _health(name: str, namespace: str, pods: list[PodDetail], argo: str = "Healthy") -> AppHealth:
+def app_health(name: str, namespace: str, pods: list[PodDetail], argo: str = "Healthy") -> AppHealth:
     """``pods`` is what should be running: finished Jobs left out, recovered ones too."""
-    unwell = sum(1 for p in pods if _needs_look(p) and not _settling(p))
+    unwell = sum(1 for p in pods if needs_look(p) and not settling(p))
     state: Literal["ok", "hurt", "down"] = "ok"
     if argo == "Missing" or (pods and unwell == len(pods)):
         state = "down"
@@ -143,15 +143,26 @@ def _health(name: str, namespace: str, pods: list[PodDetail], argo: str = "Healt
     )
 
 
-def _app_health(argo: list[ArgoAppStatus], pods: list[PodDetail], nodes: list[NodeStatus]) -> list[AppHealth]:
-    """The lab's own apps (what ``apps/`` in Git deploys), then one entry for all it runs on."""
-    current = [p for p in pods if p.phase != "Succeeded" and not _made_good(p, pods)]
+def current_pods(pods: list[PodDetail]) -> list[PodDetail]:
+    """What should be running: finished Jobs left out, and failed ones that a later run made good."""
+    return [p for p in pods if p.phase != "Succeeded" and not _made_good(p, pods)]
+
+
+def own_apps(argo: list[ArgoAppStatus]) -> dict[str, ArgoAppStatus]:
+    """The lab's own apps, by namespace: what ``apps/`` in Git deploys."""
     mine: dict[str, ArgoAppStatus] = {}
     for app in sorted(argo, key=lambda a: a.name):
         if app.path.startswith("apps/"):
             mine.setdefault(app.namespace or app.name, app)
-    rows = [_health(a.name, ns, [p for p in current if p.namespace == ns], a.health) for ns, a in mine.items()]
-    platform = _health("platform", "", [p for p in current if p.namespace not in mine])
+    return mine
+
+
+def _app_health(argo: list[ArgoAppStatus], pods: list[PodDetail], nodes: list[NodeStatus]) -> list[AppHealth]:
+    """The lab's own apps, then one entry for all it runs on."""
+    current = current_pods(pods)
+    mine = own_apps(argo)
+    rows = [app_health(a.name, ns, [p for p in current if p.namespace == ns], a.health) for ns, a in mine.items()]
+    platform = app_health("platform", "", [p for p in current if p.namespace not in mine])
     if platform.state == "ok" and any(not n.ready for n in nodes):
         platform.state = "hurt"
     return [*rows, platform]
@@ -184,7 +195,7 @@ def _pod_problems(pods: list[PodDetail]) -> list[Problem]:
             namespace=p.namespace,
             name=p.name,
             detail=f"{p.phase} · ready {p.ready or '?'} · {p.restarts} restarts",
-            link="/".join(filter(None, (_app_link(p.namespace, "logs"), _workload_of(p)))),
+            link="/".join(filter(None, (_app_link(p.namespace, "logs"), workload_of(p)))),
         )
         for p in pods
     ]
@@ -354,7 +365,7 @@ async def status(svc: Services = Depends(services)) -> StatusView:
     total_pods = len(pods or [])
     health = _app_health(apps, pods, nodes) if pods and apps else []
     everything = pods or []
-    pods = [p for p in everything if _needs_look(p) and not _made_good(p, everything)]
+    pods = [p for p in everything if needs_look(p) and not _made_good(p, everything)]
     pending = svc.audit.pending()
 
     problems = _node_problems(nodes) + _pod_problems(pods) + _argo_problems(apps) + _alert_problems(alerts)

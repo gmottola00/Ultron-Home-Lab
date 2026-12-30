@@ -1,10 +1,11 @@
+import { ChevronLeft } from "lucide-react";
 import { useState } from "react";
-import { AppList } from "../components/cluster/AppList";
 import { NamespaceFilter } from "../components/cluster/NamespaceFilter";
 import { NamespaceEvents, NamespaceNetwork } from "../components/cluster/NamespacePanels";
 import { NodeCard } from "../components/cluster/NodeCard";
 import { PodDrawer } from "../components/cluster/PodDrawer";
 import { PodTable } from "../components/cluster/PodTable";
+import { Spine } from "../components/cluster/Spine";
 import { refOpener, type Selection } from "../components/cluster/selection";
 import { WorkloadDrawer } from "../components/cluster/WorkloadDrawer";
 import { WorkloadTable } from "../components/cluster/WorkloadTable";
@@ -14,47 +15,50 @@ import { consoleApi } from "../lib/console/api";
 import { podHealthy } from "../lib/console/derive";
 import { kubectl } from "../lib/console/kubectl";
 import { usePolling } from "../lib/hooks/usePolling";
-import { navigate } from "../lib/route";
+import { href, navigate } from "../lib/route";
 
-const SECTIONS = ["apps", "platform", "pods", "network", "nodes", "workloads", "events"] as const;
+const SECTIONS = ["pods", "workloads", "network", "nodes", "events"] as const;
 type Section = (typeof SECTIONS)[number];
-type Inventory = Exclude<Section, "apps" | "platform">;
 
 const SNAPSHOT_MS = 10_000;
 
 /**
  * What runs in the lab, read directly — no model in the loop.
  *
- * Apps come first: that is what you open the cluster for, and every app
- * is one tap from its logs; what runs the lab itself is next to them. The inventory (workloads, pods, nodes, network,
- * events) sits one tab away; the tab is part of the URL (`#cluster/pods`).
- * Whether anything is wrong is the status page's question, not this one's.
+ * The apps come first, as Ultron's spine: that is what you open the cluster for.
+ * The Kubernetes objects behind them (pods, workloads, network, nodes, events)
+ * are one tap away and part of the URL (`#cluster/pods`).
  */
-export function Cluster({ tab }: { tab?: string }) {
-  const section: Section = SECTIONS.includes(tab as Section) ? (tab as Section) : "apps";
+export function Cluster({ tab, app }: { tab?: string; app?: string }) {
+  const section = SECTIONS.find((s) => s === tab);
+  if (!section) return <Spine selected={app} />;
 
   return (
-    <HudPage title="Cluster" subtitle="Apps and the Kubernetes objects behind them. Every number here is one kubectl command away.">
+    <HudPage
+      title={section[0].toUpperCase() + section.slice(1)}
+      subtitle="Every number here is one kubectl command away."
+      back={
+        <a
+          href={href("cluster")}
+          aria-label="Back to the cluster"
+          className="-ml-3 grid size-12 shrink-0 place-items-center rounded-full text-ink-300 hover:bg-white/6 hover:text-white"
+        >
+          <ChevronLeft className="size-5" />
+        </a>
+      }
+    >
       <ChipTabs
         value={section}
         onChange={(next) => navigate("cluster", next)}
         tabs={SECTIONS.map((id) => ({ id, label: id[0].toUpperCase() + id.slice(1) }))}
       />
-      {section === "apps" || section === "platform" ? (
-        <>
-          <Learn topic="ingress" />
-          <LearnCommand command={kubectl.apps()} />
-          <AppList show={section} />
-        </>
-      ) : (
-        <InventoryView section={section} />
-      )}
+      <InventoryView section={section} />
     </HudPage>
   );
 }
 
 /** The kubectl-get half: one `/snapshot` poll feeds every table, drawers open on top. */
-function InventoryView({ section }: { section: Inventory }) {
+function InventoryView({ section }: { section: Section }) {
   const [namespace, setNamespace] = useState("all");
   const [selection, setSelection] = useState<Selection>(null);
   const [problemsOnly, setProblemsOnly] = useState(false);
