@@ -2,11 +2,11 @@ import type { AnchorHTMLAttributes, ButtonHTMLAttributes } from "react";
 
 const LOOK = {
   /** One per view: what you most likely came to do. */
-  primary: "bg-ultron-500 text-ink-950 hover:bg-ultron-400",
-  quiet: "border border-ink-700 text-ink-200 hover:border-ink-500",
+  primary: "bg-ultron-500 text-ink-950 hover:bg-ultron-400 active:bg-ultron-400",
+  quiet: "text-ink-200 inset-ring inset-ring-white/18 hover:bg-white/6 active:bg-white/6",
 };
 const BASE =
-  "flex min-h-12 items-center justify-center gap-2 px-4 text-center font-display text-lg leading-tight font-bold disabled:opacity-50 md:min-h-10 md:text-base";
+  "flex min-h-12 items-center justify-center gap-2 rounded-full px-6 text-center text-base leading-tight font-semibold transition-colors disabled:opacity-50";
 
 type Look = { look?: keyof typeof LOOK };
 

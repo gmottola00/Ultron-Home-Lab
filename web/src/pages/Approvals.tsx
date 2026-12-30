@@ -63,7 +63,6 @@ export function Approvals() {
     <HudPage
       title="Approvals"
       subtitle="The gate. Destructive calls wait here, suspended on disk, until you decide."
-      live={refreshing}
       status={
         <span className="flex flex-wrap gap-x-3">
           <LiveStamp error={Boolean(error)} every={POLL_MS} />
@@ -91,7 +90,7 @@ export function Approvals() {
             <HudCard eyebrow="gate" title="Pending" note={`${pending.length} waiting`}>
               <div className="flex flex-col gap-3.5 px-4 sm:px-6 pt-3 pb-5.5">
                 {pending.length === 0 ? (
-                  <p className="flex items-center gap-2.5 border border-dashed border-ink-800 px-4 py-7 font-mono text-xs text-emerald-300">
+                  <p className="flex items-center gap-2.5 rounded-2xl bg-ink-950/60 px-5 py-6 text-base text-ink-300">
                     <GlowDot tone="ok" size="sm" />
                     nothing waiting at the gate
                   </p>
@@ -110,11 +109,11 @@ export function Approvals() {
                     {decided.map((d) => {
                       const tone = d.approved ? "ok" : "bad";
                       return (
-                        <li key={`${d.run_id}:${d.decided_at}`} className="flex flex-col gap-1 border-b border-ink-850 px-4 sm:px-5 py-2.5">
+                        <li key={`${d.run_id}:${d.decided_at}`} className="flex flex-col gap-1 border-b border-white/6 px-4 sm:px-5 py-2.5">
                           <p className="flex items-center gap-2 font-mono text-[11px]">
                             <GlowDot tone={tone} size="sm" />
-                            <span className={`tracking-[0.1em] uppercase ${TONE[tone].text}`}>{d.approved ? "approved" : "declined"}</span>
-                            <span className="ml-auto text-ink-600">{stamp(d.decided_at)}</span>
+                            <span className={` first-letter:uppercase ${TONE[tone].text}`}>{d.approved ? "approved" : "declined"}</span>
+                            <span className="ml-auto text-ink-500">{stamp(d.decided_at)}</span>
                           </p>
                           <p className="font-mono text-xs text-ink-200">{d.tool}</p>
                           <p className="truncate text-xs text-ink-500" title={d.prompt}>
@@ -134,7 +133,7 @@ export function Approvals() {
                       <span className={`font-mono text-[11px] font-medium ${TONE[RISK_TONE[p.risk]].text}`}>{p.risk}</span>
                       <span className="text-xs leading-snug text-ink-400">
                         {p.what}
-                        {caps && <span className="font-mono text-ink-600"> · {caps.policy[p.risk]}</span>}
+                        {caps && <span className="font-mono text-ink-500"> · {caps.policy[p.risk]}</span>}
                       </span>
                     </div>
                   ))}
@@ -180,12 +179,12 @@ function GateCard({ wait, onDecided }: { wait: Waiting; onDecided: () => void })
       header={
         <>
           <GlowDot tone="bad" pulse />
-          <span className="font-display text-xs font-bold tracking-[0.22em] text-rose-300 uppercase">destructive</span>
+          <span className="font-display text-xs font-bold text-rose-300 first-letter:uppercase">destructive</span>
           <span className="font-mono text-[13px] font-medium text-ink-200">{wait.tool}</span>
-          <span className="font-mono text-[11px] text-ink-600" title={wait.since}>
+          <span className="font-mono text-[11px] text-ink-500" title={wait.since}>
             waiting {since(wait.since)}
           </span>
-          <a href="#jarvis/runs" className="ml-auto font-mono text-[11px] font-medium tracking-[0.1em] text-ink-500 hover:text-ink-200">
+          <a href="#jarvis/runs" className="ml-auto font-mono text-[11px] text-ink-500 hover:text-ink-200">
             {wait.run_id} ↗
           </a>
         </>
@@ -196,17 +195,17 @@ function GateCard({ wait, onDecided }: { wait: Waiting; onDecided: () => void })
           <p className="font-mono text-xs text-ink-500 [overflow-wrap:anywhere]">
             you asked <span className="text-ink-200">› {wait.prompt}</span>
           </p>
-          {wait.why && <p className="border-l border-ultron-500/50 pl-3 text-[13px] leading-normal text-ink-300">{wait.why}</p>}
+          {wait.why && <p className="text-base leading-normal text-ink-300">{wait.why}</p>}
         </div>
         {args && (
           <div className="flex min-w-0 flex-col gap-1.5">
-            <span className="font-mono text-[10px] font-medium tracking-[0.2em] text-ink-600 uppercase">args</span>
-            <pre className="overflow-x-auto border border-ink-850 bg-ink-950 px-3 py-2.5 font-mono text-[11.5px] leading-normal text-ink-400">{args}</pre>
+            <span className="text-[10px] font-medium text-ink-500 first-letter:uppercase">args</span>
+            <pre className="overflow-x-auto rounded-2xl bg-ink-950 px-4 py-3 font-mono text-[11.5px] leading-normal text-ink-400">{args}</pre>
           </div>
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2 border-t border-rose-400/20 px-4 py-2.5">
-        <span className="font-mono text-[11px] text-ink-600">{problem ? <span className="text-rose-300">{problem}</span> : "closing the tab does not decline it"}</span>
+        <span className="font-mono text-[11px] text-ink-500">{problem ? <span className="text-rose-300">{problem}</span> : "closing the tab does not decline it"}</span>
         <HudButton variant="ghost" className="ml-auto" disabled={busy !== null} onClick={() => decide(false)}>
           {busy === "decline" ? "declining…" : "decline"}
         </HudButton>

@@ -60,15 +60,15 @@ export function Dashboard() {
 
   return (
     <div className="flex h-full min-h-0 flex-col">
-      <header className="flex shrink-0 items-center gap-2 border-b border-ink-850 px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3 md:hidden">
+      <header className="relative z-10 flex shrink-0 items-center gap-2 px-5 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3 md:hidden">
         <div className="flex-1">
-          <h1 className="glow-red font-display text-2xl leading-7 font-bold tracking-[0.1em] text-ultron-400">ULTRON</h1>
+          <h1 className="font-display text-[2rem] leading-8 font-semibold tracking-[-0.01em] text-white">Ultron</h1>
           <p className={`text-sm leading-5 ${waiting ? "text-amber-300" : "text-ink-400"}`}>{state}</p>
         </div>
         <a
           href={href("jarvis", "runs")}
           aria-label="Past runs"
-          className="grid size-12 place-items-center border border-ink-800 bg-ink-900 text-ink-200"
+          className="grid size-12 place-items-center rounded-full bg-ink-950/50 text-ink-200 hover:bg-white/6 hover:text-white"
         >
           <ListChecks className="size-5" />
         </a>
@@ -76,7 +76,7 @@ export function Dashboard() {
           type="button"
           onClick={chat.newChat}
           aria-label="New chat"
-          className="grid size-12 place-items-center border border-ink-800 bg-ink-900 text-ink-200"
+          className="grid size-12 place-items-center rounded-full bg-ink-950/50 text-ink-200 hover:bg-white/6 hover:text-white"
         >
           <SquarePen className="size-5" />
         </button>

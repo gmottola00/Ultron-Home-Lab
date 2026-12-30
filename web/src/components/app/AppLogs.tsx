@@ -37,20 +37,20 @@ export function AppLogs({
 
   return (
     <section
-      className={`flex flex-col border border-ink-850 bg-ink-900 ${
+      className={`flex flex-col ${
         full
-          ? "fixed inset-0 z-40 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
-          : "h-[52dvh] min-h-[18rem] md:h-[calc(100dvh-18rem)] md:min-h-[28rem]"
+          ? "bg-ink-900 fixed inset-0 z-40 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)]"
+          : "panel overflow-hidden h-[52dvh] min-h-[18rem] md:h-[calc(100dvh-18rem)] md:min-h-[28rem]"
       }`}
     >
-      <div className="flex shrink-0 items-center border-b border-ink-850">
-        <h2 className="flex-1 pl-4 text-base font-semibold text-ink-200 sm:pl-5">{full ? shortName(workload.name, namespace) : "Live logs"}</h2>
-        <button type="button" onClick={() => setFull((f) => !f)} className="min-h-12 px-4 text-sm text-ultron-300 hover:text-ultron-400 md:min-h-10">
+      <div className="flex shrink-0 items-center border-b border-white/6">
+        <h2 className="flex-1 pl-4 font-display text-xl font-semibold text-white sm:pl-6">{full ? shortName(workload.name, namespace) : "Live logs"}</h2>
+        <button type="button" onClick={() => setFull((f) => !f)} className="min-h-12 px-4 text-sm font-medium text-ink-300 hover:text-white">
           {full ? "Close" : "Full screen"}
         </button>
       </div>
       {workloads.length > 1 && (
-        <div className="flex gap-1.5 overflow-x-auto border-b border-ink-850 px-4 py-2 [scrollbar-width:none] sm:flex-wrap sm:px-5">
+        <div className="flex gap-1.5 overflow-x-auto border-b border-white/6 px-4 py-2 [scrollbar-width:none] sm:flex-wrap sm:px-5">
           {workloads.map((w) => (
             <button
               key={w.name}
@@ -59,8 +59,8 @@ export function AppLogs({
                 setComponent(w.name);
                 window.history.replaceState(null, "", href("cluster", "apps", namespace, "logs", w.name));
               }}
-              className={`min-h-10 shrink-0 px-3 font-mono text-[13px] whitespace-nowrap md:min-h-8 ${
-                w.name === workload.name ? "bg-ultron-500/10 text-ultron-300 ring-1 ring-ultron-500/40" : "text-ink-500 hover:text-ink-200"
+              className={`min-h-10 shrink-0 rounded-full px-4 text-sm whitespace-nowrap md:min-h-8 ${
+                w.name === workload.name ? "bg-white/10 text-white" : "text-ink-500 hover:text-ink-200"
               }`}
             >
               {shortName(w.name, namespace)}

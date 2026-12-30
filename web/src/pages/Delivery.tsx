@@ -30,7 +30,6 @@ export function Delivery() {
     <HudPage
       title="Delivery"
       subtitle="Built, tested, in Git, running: where the newest version of each app has got to."
-      live={refreshing}
       status={<LiveStamp error={Boolean(error)} every={DELIVERY_MS} at={data?.fetched_at} />}
       actions={<RefreshButton onClick={refresh} refreshing={refreshing} />}
     >
@@ -40,14 +39,14 @@ export function Delivery() {
 
       {data && (
         <>
-          {data.pull_requests.length > 0 && <PullRequests prs={data.pull_requests} />}
           {moving.length > 0 && (
-            <ul className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            <ul className="grid gap-2 md:grid-cols-2 md:gap-4 xl:grid-cols-3">
               {moving.map((app) => (
                 <MovingApp key={app.name} app={app} />
               ))}
             </ul>
           )}
+          {data.pull_requests.length > 0 && <PullRequests prs={data.pull_requests} />}
           {settled.length > 0 && (
             <Section title="Up to date">
               {settled.map((app) => (
@@ -64,7 +63,7 @@ export function Delivery() {
           )}
           {data.apps.length === 0 && !data.errors.argocd && <p className="text-sm text-ink-400">ArgoCD reports no applications.</p>}
           {Object.keys(data.errors).length > 0 && (
-            <details open={Boolean(data.errors.argocd)} className="border-t border-ink-850 pt-2">
+            <details open={Boolean(data.errors.argocd)} className="border-t border-white/6 pt-2">
               <summary className="flex min-h-12 cursor-pointer items-center text-sm text-ink-400">Some answers are missing ({Object.keys(data.errors).length})</summary>
               <ErrorNote errors={data.errors} />
             </details>
@@ -78,8 +77,8 @@ export function Delivery() {
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section>
-      <h2 className="text-base font-semibold text-ink-300">{title}</h2>
-      <div className="gap-x-8 md:grid md:grid-cols-2 xl:grid-cols-3">{children}</div>
+      <h2 className="mb-4 font-display text-2xl leading-8 font-semibold text-white">{title}</h2>
+      <div className="grid gap-2 md:grid-cols-2 md:gap-4 xl:grid-cols-3">{children}</div>
     </section>
   );
 }
@@ -119,17 +118,17 @@ function MovingApp({ app }: { app: AppDelivery }) {
   const newest = app.components.map((c) => c.newest_at).sort().at(-1);
 
   return (
-    <li className={`flex flex-col gap-3 p-4 ${status === "drifted" ? "hud-alarm" : status === "behind" ? "hud-caution" : "border border-ink-850 bg-ink-900"}`}>
-      <a href={href("cluster", "apps", appNamespace(app), "delivery")} className="block space-y-3">
+    <li className={`flex flex-col gap-4 p-5 md:p-6 ${status === "drifted" ? "panel panel-bad" : status === "behind" ? "panel panel-warn" : "panel"}`}>
+      <a href={href("cluster", "apps", appNamespace(app), "delivery")} className="block space-y-4">
         <span className="flex items-baseline gap-3">
-          <span className="min-w-0 flex-1 truncate font-display text-[22px] leading-7 font-bold text-white">{app.name}</span>
+          <span className="min-w-0 flex-1 truncate font-display text-2xl leading-8 font-semibold text-white">{app.name}</span>
           <span className={`text-sm ${TONE[tone].text}`}>{status === "behind" && behind ? `${behind} behind` : STATE[status]}</span>
         </span>
         <ol aria-label={`${done} of ${STAGES.length} steps done`} className="flex gap-1">
           {STAGES.map((stage, i) => (
             <li key={stage} className="flex-1 space-y-1.5">
-              <span className={`block h-1.5 ${i < done ? "bg-emerald-400" : "bg-ink-800"}`} />
-              <span className={`block text-[13px] ${i < done ? "text-ink-300" : "text-ink-500"}`}>{stage}</span>
+              <span className={`block h-1 rounded-full ${i < done ? "bg-steel-300" : "bg-ink-800"}`} />
+              <span className={`block text-sm ${i < done ? "text-ink-300" : "text-ink-500"}`}>{stage}</span>
             </li>
           ))}
         </ol>

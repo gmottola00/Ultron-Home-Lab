@@ -22,7 +22,9 @@ export function SectionTabs<T extends string>({
 }) {
   return (
     <div className="flex h-full flex-col">
-      <div className={`${phone ? "" : "hidden md:block"} shrink-0 border-b border-ink-850 bg-ink-950 px-4 pt-[max(env(safe-area-inset-top),0.75rem)] pb-2 sm:px-8 md:py-2`}>
+      <div
+        className={`${phone ? "" : "hidden md:block"} relative z-10 shrink-0 px-5 pt-[max(env(safe-area-inset-top),0.75rem)] pb-2 sm:px-8 md:py-2`}
+      >
         <ChipTabs tabs={tabs} value={value} onChange={onChange} />
       </div>
       {/* The strip already clears the notch, so the page under it need not. */}

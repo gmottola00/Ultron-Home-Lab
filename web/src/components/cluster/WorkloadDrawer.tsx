@@ -43,7 +43,7 @@ export function WorkloadDrawer({ namespace, name, onSelect }: { namespace: strin
         </span>
       }
     >
-      <div className="sticky top-0 z-10 border-b border-ink-850 bg-ink-950 px-4 sm:px-5 py-2">
+      <div className="sticky top-0 z-10 border-b border-white/6 bg-ink-950 px-4 sm:px-5 py-2">
         <Tabs
           value={tab}
           onChange={setTab}
@@ -129,9 +129,9 @@ function Counters({ workload }: { workload: WorkloadSummary }) {
           const short = label !== "desired" && value < workload.desired;
           return (
             <div key={label} className="rounded-lg bg-ink-950/60 px-3 py-2">
-              <p className="font-mono text-[10px] text-ink-600 uppercase">{label}</p>
+              <p className="text-[10px] text-ink-500 first-letter:uppercase">{label}</p>
               <p className={`font-mono text-lg ${short ? "text-amber-300" : "text-ink-200"}`}>{value}</p>
-              <p className="text-[10px] text-ink-800">{hint}</p>
+              <p className="text-[10px] text-ink-500">{hint}</p>
             </div>
           );
         })}
@@ -152,16 +152,16 @@ function ReplicaSetHistory({ sets }: { sets: ReplicaSetView[] }) {
       {sets.length === 0 ? (
         <Empty>No ReplicaSets found for this selector.</Empty>
       ) : (
-        <ol className="relative space-y-3 border-l border-ink-850 pl-4">
+        <ol className="relative space-y-3 border-l border-white/6 pl-4">
           {sets.map((rs) => (
             <li key={rs.name} className="relative">
               <span
                 className={`absolute top-1.5 -left-[1.3rem] size-2 rounded-full ring-2 ring-ink-950 ${rs.current ? "bg-sky-400" : "bg-ink-800"}`}
               />
               <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 font-mono text-[11px]">
-                <span className={rs.current ? "text-sky-300" : "text-ink-600"}>rev {rs.revision || "?"}</span>
+                <span className={rs.current ? "text-sky-300" : "text-ink-500"}>rev {rs.revision || "?"}</span>
                 <span className="text-ink-200">{rs.name}</span>
-                <span className="text-ink-600">
+                <span className="text-ink-500">
                   {rs.ready}/{rs.desired} · {age(rs.age)} ago
                 </span>
                 {rs.current && <Badge tone="info">current</Badge>}
@@ -169,7 +169,7 @@ function ReplicaSetHistory({ sets }: { sets: ReplicaSetView[] }) {
               {rs.images.map((image) => {
                 const { name, tag } = splitImage(image);
                 return (
-                  <p key={image} className="mt-0.5 font-mono text-[10px] text-ink-600" title={image}>
+                  <p key={image} className="mt-0.5 font-mono text-[10px] text-ink-500" title={image}>
                     {name}:{shortSha(tag)}
                   </p>
                 );

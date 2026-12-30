@@ -16,21 +16,21 @@ export function ToolCallCard({ call }: { call: ToolCallView }) {
   const [namespace, name] = call.name.includes("__") ? call.name.split("__", 2) : ["", call.name];
 
   return (
-    <div className="overflow-hidden rounded-md border border-ink-850 bg-ink-950/60 text-sm">
+    <div className="overflow-hidden rounded-2xl bg-ink-900 text-sm">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center gap-2.5 min-h-11 px-2.5 py-1.5 text-left hover:bg-ink-900 md:min-h-8"
+        className="flex w-full items-center gap-2.5 min-h-12 px-4 py-2 text-left hover:bg-white/3 md:min-h-8"
       >
-        <span title={call.risk} className={`inline-flex size-5 items-center justify-center rounded ring-1 ${style}`}>
+        <span title={call.risk} className={`inline-flex size-5 items-center justify-center rounded-full ${style}`}>
           <Icon className="size-3" />
         </span>
         <span className="truncate font-mono text-[13px] md:text-xs">
-          {namespace && <span className="text-ink-600">{namespace}.</span>}
+          {namespace && <span className="text-ink-500">{namespace}.</span>}
           <span className="text-ink-200">{name}</span>
         </span>
 
-        <span className="ml-auto flex shrink-0 items-center gap-2 font-mono text-[10px] text-ink-600">
+        <span className="ml-auto flex shrink-0 items-center gap-2 font-mono text-[10px] text-ink-500">
           {pending ? (
             <LoaderCircle className="size-3.5 animate-spin text-ultron-400" />
           ) : (
@@ -45,9 +45,9 @@ export function ToolCallCard({ call }: { call: ToolCallView }) {
       </button>
 
       {open && (
-        <div className="space-y-2 border-t border-ink-850 px-3 py-2">
+        <div className="space-y-2 border-t border-white/6 px-3 py-2">
           {Object.keys(call.args).length > 0 && (
-            <pre className="overflow-x-auto rounded bg-ink-900 p-2 font-mono text-[11px] text-ink-400">
+            <pre className="overflow-x-auto rounded-xl bg-ink-950 p-3 font-mono text-[11px] text-ink-400">
               {JSON.stringify(call.args, null, 2)}
             </pre>
           )}

@@ -51,7 +51,7 @@ export function HoldButton({ label, busy, onConfirm }: { label: string; busy: bo
         setArmed(true);
         timer.current = setTimeout(() => setArmed(false), 5000);
       }}
-      className="relative min-h-14 w-full touch-none overflow-hidden border border-ultron-500 bg-ultron-900 font-display text-lg font-bold text-white select-none [-webkit-touch-callout:none] disabled:opacity-50"
+      className="relative min-h-14 w-full touch-none overflow-hidden rounded-full bg-ultron-800 text-base font-semibold text-white select-none [-webkit-touch-callout:none] disabled:opacity-50"
     >
       <span
         aria-hidden

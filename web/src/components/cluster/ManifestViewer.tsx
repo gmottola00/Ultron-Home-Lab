@@ -19,7 +19,7 @@ export function ManifestViewer({ kind, namespace, name }: { kind: ManifestKind; 
       {loading && <Loading label="reading from the API server…" />}
       <ErrorNote errors={error} />
       {yaml && (
-        <pre className="overflow-x-auto rounded-lg border border-ink-850 bg-ink-950 px-4 py-3 font-mono text-[11px] leading-5 text-ink-400">
+        <pre className="overflow-x-auto rounded-lg border border-white/6 bg-ink-950 px-4 py-3 font-mono text-[11px] leading-5 text-ink-400">
           {yaml.split("\n").map((line, index) => (
             <div key={index} className={SECTION.test(line) ? (line.startsWith("status") ? "text-amber-300/90" : "text-sky-300") : ""}>
               {line || " "}

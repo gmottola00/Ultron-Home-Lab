@@ -11,8 +11,8 @@ export function OwnerChain({ chain, onSelect }: { chain: OwnerLink[]; onSelect?:
         const clickable = onSelect && link.kind === "Deployment";
         return (
           <li key={`${link.kind}/${link.name}`} className="flex items-center gap-1">
-            {index > 0 && <span className="text-ink-800">→</span>}
-            <span className="text-ink-600">{link.kind}</span>
+            {index > 0 && <span className="text-ink-500">→</span>}
+            <span className="text-ink-500">{link.kind}</span>
             {clickable ? (
               <button type="button" onClick={() => onSelect(link)} className="text-sky-300 hover:underline">
                 {link.name}

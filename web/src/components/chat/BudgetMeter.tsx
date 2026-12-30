@@ -20,7 +20,7 @@ export function BudgetMeter({ budget }: { budget: Budget }) {
     >
       <span className={`font-mono text-[10px] leading-none ${share >= 1 ? "text-rose-300" : "text-ink-400"}`}>
         {usd(spend)}
-        {limit !== null && <span className="text-ink-600"> / {usd(limit).replace(/\.00$/, "")}</span>}
+        {limit !== null && <span className="text-ink-500"> / {usd(limit).replace(/\.00$/, "")}</span>}
       </span>
       {limit !== null && (
         <div className="h-[3px] overflow-hidden rounded-full bg-ink-800">

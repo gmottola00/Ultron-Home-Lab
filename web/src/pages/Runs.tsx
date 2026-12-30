@@ -66,7 +66,6 @@ export function Runs() {
     <HudPage
       title="Runs"
       subtitle="Why did it do that. Every prompt, tool call, approval and answer."
-      live={refreshing}
       status={<LiveStamp error={Boolean(error)} every={POLL_MS} />}
       actions={<RefreshButton onClick={refresh} refreshing={refreshing} />}
     >
@@ -123,26 +122,26 @@ function RunRow({ run, on, onPick }: { run: RunSummary; on: boolean; onPick: () 
           on ? "border-l-ultron-500 bg-ultron-500/10" : "border-l-transparent hover:bg-ultron-500/6"
         }`}
       >
-        <span className="font-mono text-[11px] text-ink-600" title={run.started_at}>
+        <span className="font-mono text-[11px] text-ink-500" title={run.started_at}>
           {stamp(run.started_at)}
         </span>
         <span className="flex min-w-0 flex-col gap-1">
           <span className="truncate text-[13px] text-ink-200">{run.prompt}</span>
-          <span className="truncate font-mono text-[11px] text-ink-600">
+          <span className="truncate font-mono text-[11px] text-ink-500">
             {run.tool_count} calls · {fellBack ? `${run.model} → ${run.served_by}` : run.served_by || run.model || "—"}
           </span>
         </span>
         <span className="flex flex-col items-end gap-1">
           {run.risk ? (
             <span
-              className={`border px-1.5 py-px font-mono text-[10px] font-medium tracking-[0.12em] uppercase ${TONE[RISK_TONE[run.risk]].text} ${
+              className={`rounded-full border px-2.5 text-[10px] leading-6 font-medium first-letter:uppercase ${TONE[RISK_TONE[run.risk]].text} ${
                 run.risk === "destructive" ? "border-rose-400/50" : "border-ink-800"
               }`}
             >
               {run.risk}
             </span>
           ) : (
-            <span className="font-mono text-[10px] tracking-[0.12em] text-ink-700 uppercase">no tools</span>
+            <span className="text-[10px] text-ink-500 first-letter:uppercase">no tools</span>
           )}
           <span className={`font-mono text-[11px] ${TONE[STATUS_TONE[status]].text}`}>{status}</span>
         </span>
@@ -223,19 +222,19 @@ function RunView({ runId, summary }: { runId: string; summary?: RunSummary }) {
       title={run.run_id}
       status={<span className={`font-mono text-[11px] ${TONE[STATUS_TONE[status]].text}`}>{status}</span>}
     >
-      <div className="flex flex-col gap-2.5 border-b border-ultron-500/15 px-4 sm:px-6 pt-2 pb-3.5">
+      <div className="flex flex-col gap-2.5 border-b border-white/6 px-4 sm:px-6 pt-2 pb-3.5">
         <p className="text-[17px] leading-snug text-ink-200 [overflow-wrap:anywhere]">› {run.prompt}</p>
         <p className="flex flex-wrap gap-x-4.5 gap-y-1.5 font-mono text-[11px] text-ink-500">
           {facts.map(([k, v]) => (
             <span key={k}>
-              <span className="text-ink-700">{k}</span> {v}
+              <span className="text-ink-500">{k}</span> {v}
             </span>
           ))}
         </p>
       </div>
 
       <div className="px-4 sm:px-6 pt-4 pb-2">
-        <p className="mb-2.5 font-mono text-[10px] font-medium tracking-[0.2em] text-ink-600 uppercase">tool calls · {run.tool_calls.length}</p>
+        <p className="mb-2.5 text-[10px] font-medium text-ink-500 first-letter:uppercase">tool calls · {run.tool_calls.length}</p>
         {timeline.length === 0 && <p className="pb-2.5 text-[12.5px] text-ink-500">No tools were called: the router read this as small talk, or the model answered from what it knew.</p>}
         <ol>
           {timeline.map((step, index) => (
@@ -253,8 +252,8 @@ function RunView({ runId, summary }: { runId: string; summary?: RunSummary }) {
               <div className="flex min-w-0 flex-col gap-0.5 pb-3">
                 <p className="flex items-center gap-2.5">
                   <span className="font-mono text-[12.5px] font-medium text-ink-200">{step.tool}</span>
-                  <span className={`font-mono text-[10px] font-medium tracking-[0.1em] uppercase ${TONE[RISK_TONE[step.risk]].text}`}>{step.risk}</span>
-                  <span className="ml-auto font-mono text-[11px] text-ink-600">{step.duration}</span>
+                  <span className={`text-[10px] font-medium first-letter:uppercase ${TONE[RISK_TONE[step.risk]].text}`}>{step.risk}</span>
+                  <span className="ml-auto font-mono text-[11px] text-ink-500">{step.duration}</span>
                 </p>
                 <p className={`text-[12.5px] leading-snug [overflow-wrap:anywhere] ${step.hollow ? "text-amber-300" : "text-ink-400"}`}>{step.summary}</p>
               </div>
@@ -263,8 +262,8 @@ function RunView({ runId, summary }: { runId: string; summary?: RunSummary }) {
         </ol>
       </div>
 
-      <div className="mx-3 mb-5.5 flex flex-col sm:mx-6 gap-1.5 border border-ink-850 bg-ink-950 px-4 py-3.5">
-        <p className="font-mono text-[10px] font-medium tracking-[0.2em] text-ink-600 uppercase">{run.pending ? "suspended" : "answer"}</p>
+      <div className="mx-3 mb-5.5 flex flex-col sm:mx-6 gap-1.5 border border-white/6 bg-ink-950 px-4 py-3.5">
+        <p className="text-[10px] font-medium text-ink-500 first-letter:uppercase">{run.pending ? "suspended" : "answer"}</p>
         {run.pending ? (
           <p className="text-[13px] leading-normal text-ink-300">
             No answer yet. The run resumes from its checkpoint once <span className="font-mono">{run.pending.tool}</span> is{" "}

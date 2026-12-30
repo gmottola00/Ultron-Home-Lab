@@ -38,12 +38,12 @@ export function Drawer({
       <div
         role="dialog"
         aria-modal="true"
-        className="relative flex h-full w-full max-w-3xl flex-col border-l border-ink-850 bg-ink-950 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-2xl"
+        className="relative flex h-full w-full max-w-3xl flex-col border-l border-white/6 bg-ink-950 pt-[env(safe-area-inset-top)] pb-[env(safe-area-inset-bottom)] shadow-2xl"
       >
         {/* On a phone the aside (status, links) drops under the title instead of squeezing it. */}
-        <header className="flex flex-wrap items-start gap-x-3 gap-y-2 border-b border-ink-850 px-4 py-3 sm:flex-nowrap sm:px-5">
+        <header className="flex flex-wrap items-start gap-x-3 gap-y-2 border-b border-white/6 px-4 py-3 sm:flex-nowrap sm:px-5">
           <div className="min-w-0 flex-1">
-            {eyebrow && <div className="mb-1 font-mono text-[10px] text-ink-600">{eyebrow}</div>}
+            {eyebrow && <div className="mb-1 font-mono text-[10px] text-ink-500">{eyebrow}</div>}
             <h2 className="truncate font-mono text-sm text-ink-200">{title}</h2>
           </div>
           {aside && <div className="order-last w-full sm:order-none sm:w-auto">{aside}</div>}

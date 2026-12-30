@@ -75,7 +75,7 @@ export function AppDetail({ name, tab: rawTab, component }: { name: string; tab?
         <a
           href={href("cluster", "apps")}
           aria-label="Back to the apps"
-          className="grid size-12 shrink-0 place-items-center border border-ink-800 text-ink-200 hover:border-ink-700 md:size-10"
+          className="-ml-3 grid size-12 shrink-0 place-items-center rounded-full text-ink-300 hover:bg-white/6 hover:text-white"
         >
           <ChevronLeft className="size-5" />
         </a>
@@ -94,7 +94,7 @@ export function AppDetail({ name, tab: rawTab, component }: { name: string; tab?
           <RefreshButton onClick={() => [workloads, pods, network, delivery].forEach((p) => p.refresh())} refreshing={refreshing} />
         </>
       }
-      footer={<div className="flex shrink-0 gap-2 border-t border-ink-850 bg-ink-950 px-4 pt-3 pb-7 *:flex-1 md:hidden">{actions}</div>}
+      footer={<div className="flex shrink-0 gap-2 border-t border-white/6 bg-ink-950 px-5 pt-3 pb-7 *:flex-1 md:hidden">{actions}</div>}
       overlay={
         <>
           {selection?.kind === "pod" && (

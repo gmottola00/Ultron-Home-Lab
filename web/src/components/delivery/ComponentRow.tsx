@@ -37,9 +37,9 @@ export function ComponentRow({ component, path }: { component: ComponentDelivery
         <>
           <GlowDot tone={tone} />
           <span className="font-mono text-[13px] text-ink-200">{component.component}</span>
-          <span className={`font-display text-xs font-bold tracking-[0.22em] uppercase ${TONE[tone].text}`}>{component.status}</span>
+          <span className={`font-display text-xs font-bold first-letter:uppercase ${TONE[tone].text}`}>{component.status}</span>
           {component.behind_by > 0 && <span className="font-mono text-[10px] text-amber-300">{component.behind_by} tag(s) behind</span>}
-          <span className="ml-auto min-w-0 truncate font-mono text-[11px] text-ink-600">{component.image}</span>
+          <span className="ml-auto min-w-0 truncate font-mono text-[11px] text-ink-500">{component.image}</span>
         </>
       }
     >
@@ -54,10 +54,10 @@ export function ComponentRow({ component, path }: { component: ComponentDelivery
               <div className="flex items-center">
                 <span
                   aria-hidden
-                  className="size-[9px] shrink-0 rotate-45 border"
+                  className="size-2.5 shrink-0 rounded-full border"
                   style={
                     stage.tag
-                      ? { borderColor: accent, background: accent, boxShadow: `0 0 8px ${accent}` }
+                      ? { borderColor: accent, background: accent }
                       : { borderColor: "var(--color-ink-800)" }
                   }
                 />
@@ -72,15 +72,15 @@ export function ComponentRow({ component, path }: { component: ComponentDelivery
                   />
                 )}
               </div>
-              <span className={`font-mono text-[10px] font-medium tracking-[0.15em] uppercase ${stage.reference ? "text-ultron-300" : "text-ink-500"}`}>
+              <span className={`text-[10px] font-medium first-letter:uppercase ${stage.reference ? "text-ultron-300" : "text-ink-500"}`}>
                 {stage.label}
               </span>
               <span
                 title={stage.tag || undefined}
                 className={`truncate font-mono text-sm ${stage.reference ? "text-ultron-300" : differs ? "text-amber-300" : "text-ink-200"}`}
               >
-                {stage.tag ? shortSha(stage.tag) : <span className="text-ink-700">—</span>}
-                {!stage.reference && stage.tag && stage.tag === pin && <span className="ml-1.5 text-[11px] text-ink-600">= pin</span>}
+                {stage.tag ? shortSha(stage.tag) : <span className="text-ink-500">—</span>}
+                {!stage.reference && stage.tag && stage.tag === pin && <span className="ml-1.5 text-[11px] text-ink-500">= pin</span>}
               </span>
             </div>
           );
@@ -106,13 +106,13 @@ export function ComponentRow({ component, path }: { component: ComponentDelivery
  */
 function BumpPreview({ path, image, from, to }: { path: string; image: string; from: string; to: string }) {
   return (
-    <details className="group rounded-md border border-ink-850 bg-ink-950/60">
-      <summary className="cursor-pointer list-none px-2.5 py-1.5 font-mono text-[10px] text-ink-600 hover:text-ink-400">
+    <details className="group rounded-2xl bg-ink-950/60">
+      <summary className="cursor-pointer list-none px-2.5 py-1.5 font-mono text-[10px] text-ink-500 hover:text-ink-400">
         <span className="mr-1 inline-block transition group-open:rotate-90">›</span>
         deploying {shortSha(to)} is this one-line change to {path}/kustomization.yaml
       </summary>
-      <pre className="overflow-x-auto border-t border-ink-850 px-3 py-2 font-mono text-[11px] leading-5">
-        <span className="text-ink-600">{`  - name: ${image}\n`}</span>
+      <pre className="overflow-x-auto border-t border-white/6 px-3 py-2 font-mono text-[11px] leading-5">
+        <span className="text-ink-500">{`  - name: ${image}\n`}</span>
         <span className="text-rose-300">{`-   newTag: ${from || "(none)"}\n`}</span>
         <span className="text-emerald-300">{`+   newTag: ${to}`}</span>
       </pre>

@@ -84,13 +84,12 @@ export function Sidebar<T extends string>({
   }
 
   const rail = (narrow: boolean) => (
-    <nav className="flex h-full flex-col gap-1 px-2 py-3">
-      <div className={`mb-4 flex items-center gap-2.5 px-1.5 ${narrow ? "justify-center" : ""}`}>
-        <UltronCore size={narrow ? 26 : 30} />
+    <nav className="flex h-full flex-col gap-1 px-3 py-6">
+      <div className={`mb-6 flex items-center gap-3 px-3 ${narrow ? "justify-center" : ""}`}>
+        <UltronCore size={narrow ? 32 : 36} />
         {!narrow && (
           <div className="leading-none">
-            <p className="glow-red font-display text-lg font-bold tracking-[0.3em] text-ultron-400">ULTRON</p>
-            <p className="mt-1 font-mono text-[9px] tracking-widest text-ink-600 uppercase">homelab operator</p>
+            <p className="font-display text-2xl leading-8 font-semibold text-white">Ultron</p>
           </div>
         )}
       </div>
@@ -102,12 +101,12 @@ export function Sidebar<T extends string>({
           newChat();
           onNewChat();
         }}
-        className={`mb-3 flex w-full items-center gap-3 border border-ultron-800 bg-ultron-500/5 py-2 text-ultron-300 transition hover:border-ultron-500 hover:bg-ultron-500/15 hover:shadow-[0_0_14px_-4px_var(--color-ultron-500)] ${
-          narrow ? "justify-center px-0" : "px-2.5"
+        className={`mb-6 flex min-h-12 w-full items-center gap-3 rounded-full font-medium text-white inset-ring inset-ring-white/18 transition-colors hover:bg-white/6 ${
+          narrow ? "justify-center px-0" : "px-4"
         }`}
       >
         <SquarePen className="size-4 shrink-0" />
-        {!narrow && <span className="font-display text-sm font-semibold tracking-[0.15em] uppercase">new chat</span>}
+        {!narrow && <span className="text-base">New chat</span>}
       </button>
 
       {items.map((item) => {
@@ -121,24 +120,17 @@ export function Sidebar<T extends string>({
               title={narrow ? item.label : undefined}
               aria-current={current ? "page" : undefined}
               onClick={() => onSelect(item.id)}
-              className={`group relative flex w-full items-center gap-3 rounded-md py-2 text-left transition-colors ${
-                narrow ? "justify-center px-0" : "px-2.5"
-              } ${
-                current
-                  ? "bg-ultron-500/10 text-ultron-300"
-                  : "text-ink-500 hover:bg-ink-900 hover:text-ink-200"
-              }`}
+              className={`group relative flex w-full items-center gap-3 min-h-12 rounded-full py-2 text-left transition-colors ${
+                narrow ? "justify-center px-0" : "px-4"
+              } ${current ? "bg-white/8 font-medium text-white" : "text-ink-400 hover:text-white"}`}
             >
-              {current && (
-                <span className="absolute top-1.5 bottom-1.5 left-0 w-0.5 rounded-full bg-ultron-500 shadow-[0_0_8px] shadow-ultron-500" />
-              )}
-              <Icon className={`size-4 shrink-0 ${current ? "drop-shadow-[0_0_6px_var(--color-ultron-500)]" : ""}`} />
-              {!narrow && <span className="font-display text-sm font-semibold tracking-[0.15em] uppercase">{item.label}</span>}
+              <Icon className={`size-5 shrink-0 ${current ? "text-ultron-400" : ""}`} />
+              {!narrow && <span className="text-base capitalize">{item.label}</span>}
               {badge && badge.count > 0 && (
                 <span
-                  className={`font-mono text-[10px] font-semibold ${
+                  className={`text-[10px] leading-5 font-semibold ${
                     narrow ? "absolute top-0.5 right-1" : "ml-auto"
-                  } rounded px-1.5 py-px ${badge.tone === "bad" ? "bg-rose-500/20 text-rose-300" : "bg-amber-400/15 text-amber-300"}`}
+                  } rounded-full px-2 py-0.5 ${badge.tone === "bad" ? "bg-rose-500/20 text-rose-300" : "bg-amber-400/15 text-amber-300"}`}
                 >
                   {badge.count}
                 </span>
@@ -148,52 +140,52 @@ export function Sidebar<T extends string>({
         );
       })}
 
-      <div className="mt-auto space-y-1 border-t border-ink-850 pt-2">
+      <div className="mt-auto space-y-1 pt-2">
         <button
           type="button"
           onClick={() => settings.onSelect()}
           aria-current={settings.active ? "page" : undefined}
           title="Models, GPU host and budget"
-          className={`flex w-full items-center gap-3 rounded-md py-2 ${narrow ? "justify-center" : "px-2.5"} ${
-            settings.active ? "text-ultron-300" : "text-ink-600 hover:text-ink-300"
+          className={`flex w-full items-center gap-3 min-h-10 rounded-full py-2 ${narrow ? "justify-center" : "px-4"} ${
+            settings.active ? "text-white" : "text-ink-400 hover:text-white"
           }`}
         >
           <Settings className="size-4 shrink-0" />
-          {!narrow && <span className="font-mono text-[11px]">settings</span>}
+          {!narrow && <span className="text-sm first-letter:uppercase">settings</span>}
         </button>
         <button
           type="button"
           onClick={() => setPushOpen(true)}
           title="Notifications on this device"
-          className={`flex w-full items-center gap-3 rounded-md py-2 text-ink-600 hover:text-ink-300 ${
-            narrow ? "justify-center" : "px-2.5"
+          className={`flex w-full items-center gap-3 min-h-10 rounded-full py-2 text-ink-400 hover:text-ink-300 ${
+            narrow ? "justify-center" : "px-4"
           }`}
         >
           <Bell className="size-4 shrink-0" />
-          {!narrow && <span className="font-mono text-[11px]">notifications</span>}
+          {!narrow && <span className="text-sm first-letter:uppercase">notifications</span>}
         </button>
         <button
           type="button"
           onClick={learn.toggle}
           aria-pressed={learn.on}
           title="Show the explanation next to each panel"
-          className={`flex w-full items-center gap-3 rounded-md py-2 ${narrow ? "justify-center" : "px-2.5"} ${
-            learn.on ? "text-cyan-300" : "text-ink-600 hover:text-ink-300"
+          className={`flex w-full items-center gap-3 min-h-10 rounded-full py-2 ${narrow ? "justify-center" : "px-4"} ${
+            learn.on ? "text-white" : "text-ink-400 hover:text-white"
           }`}
         >
           <GraduationCap className="size-4 shrink-0" />
-          {!narrow && <span className="font-mono text-[11px]">learn {learn.on ? "on" : "off"}</span>}
+          {!narrow && <span className="text-sm first-letter:uppercase">learn {learn.on ? "on" : "off"}</span>}
         </button>
         <button
           type="button"
           onClick={toggleCollapsed}
           title={narrow ? "Expand" : "Collapse"}
-          className={`hidden w-full items-center gap-3 rounded-md py-2 text-ink-600 hover:text-ink-300 md:flex ${
-            narrow ? "justify-center" : "px-2.5"
+          className={`hidden w-full items-center gap-3 min-h-10 rounded-full py-2 text-ink-400 hover:text-ink-300 md:flex ${
+            narrow ? "justify-center" : "px-4"
           }`}
         >
           {narrow ? <PanelLeftOpen className="size-4" /> : <PanelLeftClose className="size-4" />}
-          {!narrow && <span className="font-mono text-[11px]">collapse</span>}
+          {!narrow && <span className="text-sm first-letter:uppercase">collapse</span>}
         </button>
       </div>
     </nav>
@@ -202,11 +194,7 @@ export function Sidebar<T extends string>({
   return (
     <>
       {/* Desktop: a rail that collapses to icons. */}
-      <aside
-        className={`hidden shrink-0 border-r border-ink-850 bg-ink-950 transition-[width] duration-200 md:block ${
-          collapsed ? "w-14" : "w-56"
-        }`}
-      >
+      <aside className={`hidden shrink-0 bg-ink-950 transition-[width] duration-200 md:block ${collapsed ? "w-18" : "w-60"}`}>
         {rail(collapsed)}
       </aside>
 

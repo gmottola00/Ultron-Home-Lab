@@ -42,7 +42,7 @@ export function AppList({ show }: { show: "apps" | "platform" }) {
   const shown = query ? mine.filter((e) => e.name.includes(query.trim().toLowerCase())) : mine;
 
   return (
-    <div className="space-y-2">
+    <div className="space-y-4">
       <div className="flex min-h-12 items-center gap-2">
         {query === null ? (
           <span className="flex-1">
@@ -56,16 +56,16 @@ export function AppList({ show }: { show: "apps" | "platform" }) {
             placeholder="Find an app"
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            className="h-12 min-w-0 flex-1 border border-ink-800 bg-ink-900 px-3.5 text-base outline-none placeholder:text-ink-500 focus:border-ultron-600 md:h-9 md:text-sm"
+            className="h-12 min-w-0 flex-1 rounded-full bg-ink-900 px-5 text-base outline-none placeholder:text-ink-500 focus:inset-ring focus:inset-ring-ultron-500"
           />
         )}
         <button
           type="button"
           aria-label={query === null ? "Find an app" : "Close search"}
           onClick={() => setQuery(query === null ? "" : null)}
-          className="grid size-12 shrink-0 place-items-center border border-ink-800 bg-ink-900 text-ink-200 hover:border-ink-700 md:size-9"
+          className="grid size-12 shrink-0 place-items-center rounded-full text-ink-300 transition-colors hover:bg-white/6 hover:text-white"
         >
-          {query === null ? <Search className="size-5 md:size-4" /> : <X className="size-5 md:size-4" />}
+          {query === null ? <Search className="size-5" /> : <X className="size-5" />}
         </button>
         <RefreshButton onClick={() => polls.forEach((p) => p.refresh())} refreshing={network.refreshing || delivery.refreshing} />
       </div>
@@ -74,7 +74,7 @@ export function AppList({ show }: { show: "apps" | "platform" }) {
 
       {!ready && !network.error && <ListSkeleton rows={show === "apps" ? 10 : 8} label="Loading the apps" />}
       {ready && shown.length === 0 && <p className="py-4 text-sm text-ink-400">{query ? `Nothing called "${query}".` : "Nothing here yet."}</p>}
-      <ul className="gap-x-8 md:grid md:grid-cols-2 xl:grid-cols-3">
+      <ul className="grid gap-2 md:grid-cols-2 md:gap-4 xl:grid-cols-3">
         {shown.map((entry) => (
           <li key={`${entry.name}:${entry.host}`} className="min-w-0">
             <ListRow

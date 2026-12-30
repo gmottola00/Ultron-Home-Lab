@@ -41,7 +41,7 @@ export function ModelPicker({
 
   if (!catalog) {
     return (
-      <span className="flex items-center gap-1.5 border border-ink-850 px-2 py-1 font-mono text-[11px] text-ink-600">
+      <span className="flex items-center gap-1.5 rounded-full px-4 py-1 text-sm text-ink-500">
         <Sparkles className="size-3 animate-dot" />
         loading models…
       </span>
@@ -71,7 +71,7 @@ export function ModelPicker({
       <span className={`size-1.5 shrink-0 rounded-full ${m.available ? "bg-emerald-400" : "bg-ultron-500"}`} />
       <span className="truncate">{m.provider === "local" ? m.id.replace(/^local\//, "") : m.id}</span>
       {m.provider === "local" && !(m.available && m.loaded) && (
-        <span className={`ml-auto text-[9px] uppercase ${m.available ? "text-ink-600" : "text-ultron-400"}`}>
+        <span className={`ml-auto text-[9px] first-letter:uppercase ${m.available ? "text-ink-500" : "text-ultron-400"}`}>
           {m.available ? "cold" : "offline"}
         </span>
       )}
@@ -94,8 +94,8 @@ export function ModelPicker({
               : value
         }
         onClick={() => setOpen((v) => !v)}
-        className={`flex max-w-[14rem] items-center gap-1.5 border px-2 py-1 font-mono text-[11px] disabled:opacity-50 ${
-          offline ? "border-ultron-700 text-ultron-300" : "border-ink-800 text-ink-400 hover:border-ink-700 hover:text-ink-200"
+        className={`flex max-w-[14rem] min-h-11 items-center gap-2 rounded-full px-4 text-sm transition-colors disabled:opacity-50 ${
+          offline ? "text-amber-300" : "text-ink-300 hover:bg-white/6 hover:text-white"
         }`}
       >
         {picked?.provider === "local" ? <Cpu className="size-3 shrink-0" /> : <Sparkles className="size-3 shrink-0" />}
@@ -107,22 +107,22 @@ export function ModelPicker({
       {open && (
         <div
           role="listbox"
-          className="absolute bottom-full left-0 z-30 mb-2 w-64 border border-ink-800 bg-ink-950 py-1 shadow-2xl shadow-black/60"
+          className="absolute bottom-full left-0 z-30 mb-2 w-72 overflow-hidden rounded-2xl bg-ink-850 py-2 shadow-2xl shadow-black/60"
         >
-          <p className="flex items-center gap-1.5 px-3 pt-1.5 pb-1 font-mono text-[9px] tracking-widest text-ink-600 uppercase">
+          <p className="flex items-center gap-1.5 px-3 pt-1.5 pb-1 text-[9px] text-ink-500 first-letter:uppercase">
             <Sparkles className="size-3" /> Claude
           </p>
           {claude.map(option)}
           {local.length > 0 && (
             <>
-              <p className="mt-1 flex items-center gap-1.5 border-t border-ink-850 px-3 pt-2 pb-1 font-mono text-[9px] tracking-widest text-ink-600 uppercase">
+              <p className="mt-1 flex items-center gap-1.5 border-t border-white/6 px-3 pt-2 pb-1 text-[9px] text-ink-500 first-letter:uppercase">
                 <Cpu className="size-3" /> Local · GPU
               </p>
               {local.map(option)}
             </>
           )}
           {catalog.models.length < 2 && (
-            <p className="mt-1 border-t border-ink-850 px-3 pt-2 pb-1.5 text-[10px] leading-snug text-ink-600">
+            <p className="mt-1 border-t border-white/6 px-3 pt-2 pb-1.5 text-[10px] leading-snug text-ink-500">
               Only the default model is available. Set <span className="font-mono">JARVIS_LLM_GATEWAY_URL</span> to pick
               other Claude models or the local GPU ones.
             </p>

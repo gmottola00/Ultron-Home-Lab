@@ -53,7 +53,6 @@ export function Settings() {
     <HudPage
       title="Models & gateway"
       subtitle="What Ultron may call, and what LiteLLM did for every app."
-      live={refreshing}
       status={<LiveStamp error={Boolean(catalog.error || gateway.error)} every={GATEWAY_MS} at={view?.fetched_at} />}
       actions={
         <>
@@ -62,7 +61,7 @@ export function Settings() {
               href={link}
               target="_blank"
               rel="noreferrer"
-              className="flex items-center border border-ink-700 px-3.5 py-1.5 font-display text-xs font-semibold tracking-[0.2em] text-ink-300 uppercase hover:border-ink-500 hover:text-ink-200"
+              className="flex items-center min-h-10 rounded-full px-5 text-sm font-medium text-ink-200 inset-ring inset-ring-white/18 first-letter:uppercase hover:bg-white/6"
             >
               open litellm ↗
             </a>
@@ -79,7 +78,7 @@ export function Settings() {
       {catalog.data && <Readouts readouts={readouts(catalog.data, view && !unconfigured ? view : null, range.label)} />}
 
       <div className="flex flex-wrap items-center gap-3">
-        <span className="font-mono text-[10px] font-medium tracking-[0.2em] text-ink-600">WINDOW</span>
+        <span className="text-[10px] text-ink-500">Window</span>
         <ChipTabs value={windowId} onChange={setWindowId} tabs={WINDOWS.map(({ id, label }) => ({ id, label }))} />
       </div>
       <Learn topic="gateway" />
@@ -143,12 +142,12 @@ function readouts(catalog: ModelCatalog, view: GatewayView | null, windowLabel: 
       : { label: "gateway", value: "OFF", sub: "JARVIS_LLM_GATEWAY_URL not set", tone: "idle" },
     gpu
       ? {
-          label: "gpu desktop",
+          label: "GPU desktop",
           value: gpu.up ? "ON" : "OFF",
           sub: gpu.up ? (gpu.resident.length ? `${gpu.resident.map((r) => r.name).join(", ")} loaded` : "nothing in VRAM") : "local models offline",
           tone: gpu.up ? "ok" : "warn",
         }
-      : { label: "gpu desktop", value: "—", sub: "not probed", tone: "idle" },
+      : { label: "GPU desktop", value: "—", sub: "not probed", tone: "idle" },
   ];
   if (!view) return base;
 

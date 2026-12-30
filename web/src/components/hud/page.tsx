@@ -1,6 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { since } from "../../lib/format";
-import { UltronCore } from "../shell/UltronCore";
 import { GlowDot } from "./marks";
 
 /**
@@ -11,7 +10,6 @@ import { GlowDot } from "./marks";
 export function HudPage({
   title,
   subtitle,
-  live = false,
   back,
   status,
   actions,
@@ -22,8 +20,6 @@ export function HudPage({
   title: string;
   /** What the page is for. Left out on a phone, where the room goes to the content. */
   subtitle?: ReactNode;
-  /** The core breathes while true: a refresh in flight. */
-  live?: boolean;
   /** A link shown before the title, on a page one level down. */
   back?: ReactNode;
   status?: ReactNode;
@@ -35,19 +31,15 @@ export function HudPage({
   return (
     <div className="relative flex h-full flex-col">
       <div className="min-h-0 flex-1 overflow-y-auto">
-        <div className="mx-auto max-w-7xl space-y-4 px-4 pt-[var(--page-top,max(env(safe-area-inset-top),1.25rem))] pb-6 sm:px-8 md:space-y-6 md:pt-6 md:pb-[max(env(safe-area-inset-bottom),1.5rem)]">
+        <div className="mx-auto max-w-[76rem] space-y-6 px-5 pt-[var(--page-top,max(env(safe-area-inset-top),1.25rem))] pb-6 sm:px-8 md:space-y-8 md:pt-10 md:pb-[max(env(safe-area-inset-bottom),1.5rem)]">
           <header className="flex items-center gap-3 md:gap-4">
-            {back ?? (
-              <span className="hidden md:block">
-                <UltronCore size={44} live={live} />
-              </span>
-            )}
+            {back}
             <div className="min-w-0 flex-1">
-              <h1 className="glow-red font-display text-[1.75rem] leading-8 font-bold tracking-[0.08em] [overflow-wrap:anywhere] text-ultron-400 uppercase md:text-3xl">
+              <h1 className="font-display text-[2rem] leading-10 font-semibold tracking-[-0.01em] text-balance [overflow-wrap:anywhere] text-white md:text-5xl md:leading-14 md:tracking-[-0.02em]">
                 {title}
               </h1>
-              {status && <div className="mt-0.5 text-sm text-ink-400">{status}</div>}
-              {subtitle && <div className="mt-1 hidden text-sm text-pretty text-ink-500 md:block">{subtitle}</div>}
+              {status && <div className="text-sm text-ink-400">{status}</div>}
+              {subtitle && <div className="hidden text-base text-pretty text-ink-400 md:block">{subtitle}</div>}
             </div>
             {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
           </header>

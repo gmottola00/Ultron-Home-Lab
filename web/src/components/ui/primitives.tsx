@@ -20,7 +20,7 @@ export function Badge({ tone, children, title }: { tone: Tone; children: ReactNo
   return (
     <span
       title={title}
-      className={`inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 font-mono text-[10px] whitespace-nowrap ring-1 ${TONE[tone].soft} ${TONE[tone].text}`}
+      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[10px] leading-5 whitespace-nowrap ${TONE[tone].soft} ${TONE[tone].text}`}
     >
       <Dot tone={tone} />
       {children}
@@ -52,13 +52,12 @@ export function CardPanel({
   flush?: boolean;
 }) {
   return (
-    <section className="min-w-0 rounded-xl border border-ink-850 bg-ink-900/40">
-      <header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-ink-850 px-4 py-2.5">
-        <h3 className="flex items-center gap-2 font-display text-xs font-semibold tracking-[0.2em] text-ink-400 uppercase">
-          <span className="h-3 w-0.5 bg-ultron-500" aria-hidden />
+    <section className="panel min-w-0">
+      <header className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-white/6 px-4 py-4">
+        <h3 className="font-display text-xl leading-6 font-semibold text-white">
           {title}
         </h3>
-        {note && <span className="font-mono text-[10px] text-ink-800">{note}</span>}
+        {note && <span className="font-mono text-[10px] text-ink-500">{note}</span>}
         {actions && <div className="ml-auto flex items-center gap-2">{actions}</div>}
       </header>
       {topic && <Learn topic={topic} className="mx-4 mt-3" />}
@@ -73,8 +72,8 @@ export function Facts({ items }: { items: [string, ReactNode][] }) {
     <dl className="grid grid-cols-[minmax(6rem,auto)_1fr] gap-x-4 gap-y-1.5 text-xs">
       {items.map(([key, value]) => (
         <div key={key} className="contents">
-          <dt className="font-mono text-[10px] text-ink-600 uppercase">{key}</dt>
-          <dd className="min-w-0 font-mono text-[11px] [overflow-wrap:anywhere] text-ink-400">{value || <span className="text-ink-800">—</span>}</dd>
+          <dt className="text-[10px] text-ink-500 first-letter:uppercase">{key}</dt>
+          <dd className="min-w-0 font-mono text-[11px] [overflow-wrap:anywhere] text-ink-400">{value || <span className="text-ink-500">—</span>}</dd>
         </div>
       ))}
     </dl>
@@ -84,7 +83,7 @@ export function Facts({ items }: { items: [string, ReactNode][] }) {
 /** `app=tickup-web` chips. Labels are the glue of Kubernetes; they deserve to be visible. */
 export function Labels({ labels, highlight = {} }: { labels: Record<string, string>; highlight?: Record<string, string> }) {
   const entries = Object.entries(labels);
-  if (entries.length === 0) return <span className="font-mono text-[10px] text-ink-800">no labels</span>;
+  if (entries.length === 0) return <span className="font-mono text-[10px] text-ink-500">no labels</span>;
   return (
     <div className="flex flex-wrap gap-1">
       {entries.map(([key, value]) => {
@@ -123,11 +122,11 @@ export function Tabs<T extends string>({
           aria-selected={value === tab.id}
           onClick={() => onChange(tab.id)}
           className={`shrink-0 rounded-md px-2.5 py-1 font-mono text-[11px] ${
-            value === tab.id ? "bg-ink-850 text-ink-200" : "text-ink-600 hover:text-ink-400"
+            value === tab.id ? "bg-ink-850 text-ink-200" : "text-ink-500 hover:text-ink-400"
           }`}
         >
           {tab.label}
-          {tab.count !== undefined && <span className="ml-1.5 text-ink-800">{tab.count}</span>}
+          {tab.count !== undefined && <span className="ml-1.5 text-ink-500">{tab.count}</span>}
         </button>
       ))}
     </div>
@@ -144,7 +143,7 @@ export function Learn({ topic, className = "" }: { topic: Topic; className?: str
   return (
     <aside className={`rounded-lg border border-sky-500/15 bg-sky-500/[0.04] px-3 py-2 ${className}`}>
       <p className="text-[11px] leading-relaxed text-ink-400">
-        <span className="mr-1.5 font-mono text-[10px] text-sky-300 uppercase">{lesson.title}</span>
+        <span className="mr-1.5 text-[10px] text-sky-300 first-letter:uppercase">{lesson.title}</span>
         <Prose text={lesson.body} />
       </p>
       {lesson.kubectl && <Kubectl command={lesson.kubectl} />}
@@ -206,7 +205,7 @@ export function Kubectl({ command }: { command: string }) {
     >
       <span className="text-sky-400/70">$</span>
       <span className="min-w-0 flex-1 truncate">{command}</span>
-      <span className="text-ink-800">{copied ? "copied" : "copy"}</span>
+      <span className="text-ink-500">{copied ? "copied" : "copy"}</span>
     </button>
   );
 }
@@ -214,12 +213,12 @@ export function Kubectl({ command }: { command: string }) {
 /* --- States --------------------------------------------------------------- */
 
 export function Empty({ children }: { children: ReactNode }) {
-  return <p className="py-2 text-xs text-ink-600">{children}</p>;
+  return <p className="py-2 text-xs text-ink-500">{children}</p>;
 }
 
 export function Loading({ label = "Loading…" }: { label?: string }) {
   return (
-    <p className="flex items-center gap-2 py-2 font-mono text-[11px] text-ink-600">
+    <p className="flex items-center gap-2 py-2 font-mono text-[11px] text-ink-500">
       <Dot tone="info" pulse /> {label}
     </p>
   );
@@ -259,7 +258,7 @@ export function IconButton({ onClick, label, children }: { onClick: () => void; 
       onClick={onClick}
       aria-label={label}
       title={label}
-      className="rounded-md px-2.5 py-2 font-mono text-[10px] text-ink-600 ring-1 ring-ink-850 md:px-2 md:py-1 hover:text-ink-200 hover:ring-ink-800"
+      className="rounded-full px-4 py-2 text-[10px] text-ink-400 transition-colors first-letter:uppercase hover:bg-white/6 hover:text-white md:py-1"
     >
       {children}
     </button>

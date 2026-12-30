@@ -6,7 +6,7 @@ import { useLearnMode } from "../lib/hooks/useLearnMode";
 import { useStatus } from "../lib/hooks/useStatus";
 import { href } from "../lib/route";
 
-const ROW = "flex min-h-16 w-full items-center gap-4 border-b border-ink-850 py-2 text-left active:bg-ink-900 hover:bg-ink-900";
+const ROW = "flex min-h-18 w-full items-center gap-4 px-4 py-3 text-left transition-colors hover:bg-white/3 active:bg-white/3 md:px-6";
 
 /** Everything that is not worth a tab on a phone, one tap further away. */
 export function More() {
@@ -16,7 +16,7 @@ export function More() {
 
   return (
     <HudPage title="More" overlay={<PushSheet open={pushOpen} onClose={() => setPushOpen(false)} />}>
-      <div className="max-w-xl">
+      <div className="panel max-w-2xl divide-y divide-white/6 overflow-hidden">
         <Link icon={ShieldCheck} to={href("jarvis", "approvals")} name="Approvals" line="What Ultron may not do without you" count={counts?.approvals} />
         <Link icon={Siren} to={href("status", "alerts")} name="Alerts" line="What Alertmanager is firing" count={counts?.alerts} />
         <Link icon={ListChecks} to={href("jarvis", "runs")} name="Runs" line="What Ultron did, step by step" />
@@ -28,7 +28,7 @@ export function More() {
         </button>
         <button type="button" role="switch" aria-checked={learn.on} onClick={learn.toggle} className={ROW}>
           <Label icon={GraduationCap} name="Learn mode" line="A short lesson next to each panel" />
-          <span className={`text-sm font-semibold ${learn.on ? "text-cyan-300" : "text-ink-400"}`}>{learn.on ? "On" : "Off"}</span>
+          <span className={`text-sm font-semibold ${learn.on ? "text-white" : "text-ink-400"}`}>{learn.on ? "On" : "Off"}</span>
         </button>
       </div>
     </HudPage>
@@ -40,8 +40,8 @@ function Label({ icon: Icon, name, line }: { icon: LucideIcon; name: string; lin
     <>
       <Icon aria-hidden className="size-5 shrink-0 text-ink-400" />
       <span className="min-w-0 flex-1">
-        <span className="block text-base leading-5 font-medium text-ink-200">{name}</span>
-        <span className="block text-sm leading-5 text-ink-400">{line}</span>
+        <span className="block text-base leading-6 font-medium text-white">{name}</span>
+        <span className="block text-sm leading-6 text-ink-400">{line}</span>
       </span>
     </>
   );
@@ -51,7 +51,7 @@ function Link({ icon, to, name, line, count }: { icon: LucideIcon; to: string; n
   return (
     <a href={to} className={ROW}>
       <Label icon={icon} name={name} line={line} />
-      {Boolean(count) && <span className="min-w-6 bg-amber-400 px-1.5 text-center text-sm leading-6 font-semibold text-ink-950">{count}</span>}
+      {Boolean(count) && <span className="min-w-6 rounded-full bg-amber-400 px-1.5 text-center text-sm leading-6 font-semibold text-ink-950">{count}</span>}
     </a>
   );
 }

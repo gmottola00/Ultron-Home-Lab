@@ -22,12 +22,12 @@ export function TabBar<T extends string>({
   return (
     <nav
       aria-label="Sections"
-      className="vt-tabbar pb-safe relative z-30 shrink-0 border-t border-ultron-900 bg-ink-950/95 pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] backdrop-blur md:hidden"
+      className="vt-tabbar pb-safe relative z-30 shrink-0 bg-ink-900 pr-[env(safe-area-inset-right)] pl-[env(safe-area-inset-left)] shadow-[inset_0_1px_0_rgb(255_255_255/0.06)] md:hidden"
     >
-      {/* A hairline of red glow along the top edge, the HUD's signature. */}
+      {/* The bar catches the light of the eye it holds. */}
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-ultron-500/60 to-transparent"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(9rem_4rem_at_50%_0,color-mix(in_oklch,var(--color-ultron-500)_26%,transparent),transparent)]"
       />
       <div className="relative grid" style={{ gridTemplateColumns: `repeat(${items.length}, minmax(0, 1fr))` }}>
         <span
@@ -39,7 +39,7 @@ export function TabBar<T extends string>({
             opacity: index < 0 || active === "jarvis" ? 0 : 1,
           }}
         >
-          <span className="h-8 w-12 rounded-full border border-ultron-700/70 bg-ultron-500/15 shadow-[0_0_14px_-3px_var(--color-ultron-500)]" />
+          <span className="h-8 w-14 rounded-full bg-white/10" />
         </span>
         {items.map(({ id, label, icon: Icon }) => {
           const current = id === active;
@@ -68,18 +68,14 @@ export function TabBar<T extends string>({
               aria-current={current ? "page" : undefined}
               onClick={() => onSelect(id)}
               className={`relative flex min-h-14 flex-col items-center justify-start gap-0.5 pt-1.5 pb-1.5 transition-colors ${
-                current ? "text-ultron-300" : "text-ink-500 active:text-ink-300"
+                current ? "text-white" : "text-ink-400"
               }`}
             >
               <span className="relative grid h-8 w-12 place-items-center transition-transform active:scale-90">
-                <Icon
-                  key={current ? "on" : "off"}
-                  className={`size-5 ${current ? "tab-bump drop-shadow-[0_0_6px_var(--color-ultron-500)]" : ""}`}
-                  strokeWidth={current ? 2.1 : 1.6}
-                />
+                <Icon key={current ? "on" : "off"} className={`size-5 ${current ? "tab-bump" : ""}`} strokeWidth={current ? 2.1 : 1.6} />
                 {badge && badge.count > 0 && <Badge {...badge} className="-top-0.5 right-0.5" />}
               </span>
-              <span className="font-display text-sm leading-none font-semibold tracking-[0.04em] capitalize">{label}</span>
+              <span className="text-[13px] leading-4 font-medium capitalize">{label}</span>
             </button>
           );
         })}

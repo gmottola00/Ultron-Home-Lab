@@ -18,7 +18,7 @@ export function AppComponents({
 }) {
   if (!workloads.length) return null;
   return (
-    <ul className="gap-x-8 md:grid md:grid-cols-2">
+    <ul className="grid gap-2 md:grid-cols-2 md:gap-4">
       {workloads.map((w) => {
         const restarts = podsOf(pods, w).reduce((sum, p) => sum + p.restarts, 0);
         const tone = workloadTone(w);
@@ -28,17 +28,17 @@ export function AppComponents({
             <button
               type="button"
               onClick={() => onSelect({ kind: "workload", namespace: w.namespace, name: w.name })}
-              className="flex min-h-14 w-full items-center gap-3 border-b border-ink-850 py-2 text-left hover:bg-ink-900 active:bg-ink-900"
+              className="panel flex min-h-18 w-full items-center gap-4 px-4 py-3 text-left transition-colors hover:bg-ink-850 active:bg-ink-850 md:px-6"
             >
               <GlowDot tone={tone} />
               <span className="min-w-0 flex-1">
-                <span className="block truncate text-base leading-5 font-medium text-ink-200">{shortName(w.name, w.namespace)}</span>
-                <span className="block truncate font-mono text-[13px] leading-5 text-ink-400" title={w.images.join("\n")}>
+                <span className="block truncate text-base leading-6 font-medium text-white">{shortName(w.name, w.namespace)}</span>
+                <span className="block truncate font-mono text-[13px] leading-6 text-ink-400" title={w.images.join("\n")}>
                   {version}
                 </span>
               </span>
-              <span className="shrink-0 text-right text-sm leading-5">
-                <span className={`block ${TONE[tone].text}`}>
+              <span className="shrink-0 text-right text-sm leading-6">
+                <span className={`block ${tone === "ok" ? "text-ink-300" : TONE[tone].text}`}>
                   {w.ready} of {w.desired} ready
                 </span>
                 {restarts > 0 && (

@@ -54,7 +54,7 @@ export function PodDrawer({
         </span>
       }
     >
-      <div className="sticky top-0 z-10 border-b border-ink-850 bg-ink-950 px-4 sm:px-5 py-2">
+      <div className="sticky top-0 z-10 border-b border-white/6 bg-ink-950 px-4 sm:px-5 py-2">
         <Tabs
           value={tab}
           onChange={setTab}
@@ -89,7 +89,7 @@ export function PodDrawer({
                 ["node", data.node],
                 ["pod ip", data.pod_ip || "not assigned — the sandbox has not started"],
                 ["host ip", data.host_ip],
-                ["qos", data.qos],
+                ["QoS", data.qos],
                 ["account", data.service_account],
                 ["restart", data.restart_policy],
                 ["age", age(data.age)],

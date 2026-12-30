@@ -26,14 +26,14 @@ export function ListRow({
     <a
       href={href}
       {...(external ? { target: "_blank", rel: "noreferrer" } : {})}
-      className="flex min-h-15 items-center gap-3 border-b border-ink-850 py-2 hover:bg-ink-900 active:bg-ink-900 md:px-2"
+      className="panel flex min-h-20 items-center gap-4 px-4 py-3 transition-colors hover:bg-ink-850 active:bg-ink-850 md:px-6 md:py-4"
     >
       <GlowDot tone={tone} />
       <span className="min-w-0 flex-1">
-        <span className="block truncate font-display text-xl leading-6 font-bold tracking-[0.03em] text-ink-200">{name}</span>
-        <span className={`block text-sm leading-5 [overflow-wrap:anywhere] ${loud ? TONE[tone].text : "text-ink-400"}`}>{line}</span>
+        <span className="block truncate font-display text-[22px] leading-7 font-semibold text-white">{name}</span>
+        <span className={`block text-sm leading-6 [overflow-wrap:anywhere] ${loud ? TONE[tone].text : "text-ink-400"}`}>{line}</span>
       </span>
-      {aside && <span className="shrink-0 font-mono text-[13px] text-ink-400">{aside}</span>}
+      {aside && <span className="shrink-0 text-sm text-ink-400">{aside}</span>}
       <ChevronRight aria-hidden className="size-4.5 shrink-0 text-ink-500" />
     </a>
   );
@@ -42,13 +42,13 @@ export function ListRow({
 /** Rows that have not arrived yet, the same height as the ones that will replace them. */
 export function ListSkeleton({ rows, label }: { rows: number; label: string }) {
   return (
-    <div role="status" aria-label={label}>
+    <div role="status" aria-label={label} className="grid gap-2 md:grid-cols-2 md:gap-4">
       {Array.from({ length: rows }, (_, i) => (
-        <div key={i} aria-hidden className="flex min-h-15 items-center gap-3 border-b border-ink-850">
-          <span className="size-[7px] rounded-full bg-ink-800" />
+        <div key={i} aria-hidden className="panel flex min-h-20 items-center gap-4 px-4 md:px-6">
+          <span className="size-2.5 rounded-full bg-ink-800" />
           <span className="flex-1 space-y-2">
-            <span className="block h-4 w-32 animate-pulse bg-ink-850 motion-reduce:animate-none" />
-            <span className="block h-3 w-20 animate-pulse bg-ink-850 motion-reduce:animate-none" />
+            <span className="block h-4 w-32 rounded-full animate-pulse bg-ink-850 motion-reduce:animate-none" />
+            <span className="block h-3 w-20 rounded-full animate-pulse bg-ink-850 motion-reduce:animate-none" />
           </span>
         </div>
       ))}

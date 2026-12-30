@@ -112,7 +112,7 @@ function InventoryView({ section }: { section: Inventory }) {
           title="Pods"
           topic="pod"
           actions={
-            <label className="flex items-center gap-1.5 font-mono text-[10px] text-ink-600">
+            <label className="flex items-center gap-1.5 font-mono text-[10px] text-ink-500">
               <input type="checkbox" checked={problemsOnly} onChange={(e) => setProblemsOnly(e.target.checked)} />
               problems only
             </label>

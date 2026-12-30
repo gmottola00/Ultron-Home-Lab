@@ -2,7 +2,7 @@ import { Check, Copy } from "lucide-react";
 import { useState } from "react";
 
 /** Copies `text`, and says so for a moment. */
-export function CopyButton({ text, label = "copy", className = "" }: { text: string; label?: string; className?: string }) {
+export function CopyButton({ text, label = "Copy", className = "" }: { text: string; label?: string; className?: string }) {
   const [copied, setCopied] = useState(false);
 
   async function copy() {
@@ -20,12 +20,12 @@ export function CopyButton({ text, label = "copy", className = "" }: { text: str
       type="button"
       onClick={copy}
       title={label}
-      className={`inline-flex items-center gap-1 font-mono text-[10px] uppercase transition-colors ${
-        copied ? "text-emerald-300" : "text-ink-600 hover:text-ultron-300"
+      className={`inline-flex items-center gap-1 text-[10px] first-letter:uppercase transition-colors ${
+        copied ? "text-emerald-300" : "text-ink-500 hover:text-white"
       } ${className}`}
     >
       {copied ? <Check className="size-3" /> : <Copy className="size-3" />}
-      {copied ? "copied" : label}
+      {copied ? "Copied" : label}
     </button>
   );
 }

@@ -25,10 +25,10 @@ export function KeysPanel({ keys, windowLabel }: { keys: KeyUsage[]; windowLabel
                   <span className="min-w-0 font-medium [overflow-wrap:anywhere] text-ink-200">{k.alias}</span>
                   <span className={tone === "idle" ? "text-ink-300" : TONE[tone].text}>
                     {usd(k.spend)}
-                    {k.max_budget !== null && <span className="text-ink-600"> / {usd(k.max_budget)}</span>}
+                    {k.max_budget !== null && <span className="text-ink-500"> / {usd(k.max_budget)}</span>}
                   </span>
                   {k.budget_used !== null && <span className="text-ink-500">{Math.round(k.budget_used * 100)}%</span>}
-                  <span className="ml-auto text-[11px] text-ink-600">
+                  <span className="ml-auto text-[11px] text-ink-500">
                     {k.budget_reset_at ? `resets ${resetDay(k.budget_reset_at)}` : k.max_budget === null ? "no budget" : "no reset"}
                   </span>
                 </p>

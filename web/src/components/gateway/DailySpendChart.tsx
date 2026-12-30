@@ -139,7 +139,7 @@ export function DailySpendChart({ daily, aliases }: { daily: DailySpend[]; alias
 
         {hovered && hover !== null && (
           <div
-            className="pointer-events-none absolute top-1 z-10 min-w-36 border border-ink-800 bg-ink-950/95 px-3 py-2 font-mono text-[11px] shadow-lg"
+            className="pointer-events-none absolute top-1 z-10 min-w-36 rounded-2xl bg-ink-850 px-4 py-3 text-[11px] shadow-lg"
             style={tooltipAt(((PAD.left + (hover + 0.5) * slot) / width) * 100)}
           >
             <p className="mb-1 text-ink-300">
