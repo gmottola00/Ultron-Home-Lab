@@ -20,18 +20,25 @@ whether it needs to.
 from __future__ import annotations
 
 import asyncio
-from typing import Any, Literal
+from typing import Any, Awaitable, Callable, Literal, TypeVar
 
 from fastapi import APIRouter, Depends, Query
+from quaerium.agents import get_logger
 
 from jarvis.api.deps import Services, services
 from jarvis.api.fetch import attempt
-from jarvis.core.console import AppDelivery, ComponentDelivery, DeliveryOverview, PullRequestView
+from jarvis.core.console import AppDelivery, ComponentDelivery, DeliveryOverview, PullRequestView, WorkloadSummary
 from jarvis.core.kustomize import parse_images
+from jarvis.core.swr import SWRCache
 from jarvis.exceptions import UpstreamError
 from jarvis.tools import argocd, ghcr, github, k8s
 
 router = APIRouter(prefix="/api/delivery", tags=["delivery"])
+
+logger = get_logger(__name__)
+
+T = TypeVar("T")
+Load = Callable[[dict[str, str]], Awaitable[T]]
 
 
 _GREEN_DEPTH = 6
@@ -52,8 +59,33 @@ def _repo_for(image: str) -> str:
     return image
 
 
-async def _newest_tags(image: str, errors: dict[str, str]) -> tuple[str, str, str, list[str]]:
-    """Return ``(newest, newest_green, published_at, recent)`` for one image."""
+CACHE_TTL = 60.0
+"""Seconds before what GitHub and GHCR said is asked again. ArgoCD and the cluster are always read live."""
+
+cache = SWRCache(CACHE_TTL)
+
+Registry = tuple[str, str, str, list[str]]
+"""``(newest, newest_green, published_at, recent)`` for one image."""
+
+
+async def _cached(key: str, load: Load[T], errors: dict[str, str], force: bool) -> T:
+    """Run ``load`` through the cache, together with the errors it recorded.
+
+    The errors are part of the answer: a cached cell without its reason would
+    look like an empty registry.
+    """
+
+    async def fetch() -> tuple[T, dict[str, str]]:
+        found: dict[str, str] = {}
+        return await load(found), found
+
+    value, found = await cache.get(key, fetch, force=force)
+    errors.update(found)
+    return value
+
+
+async def _newest_tags(image: str, errors: dict[str, str]) -> Registry:
+    """Ask GHCR what was built last, and GitHub which of those builds is green."""
     # Clients are resolved inside the attempt: missing credentials are a
     # ConfigurationError, and that should cost a cell, not the whole page.
     tags = await attempt(f"ghcr.{image}", lambda: ghcr.provider.get().sha_tags(image, limit=20), errors)
@@ -123,7 +155,11 @@ async def _read_pins(app: str, path: str, errors: dict[str, str], svc: Services)
 
     kustomization = f"{path}/kustomization.yaml"
     try:
-        return "kustomize", "", await github.provider.get().read_file(svc.settings.github_infra_repo, kustomization)
+        file_result = await github.provider.get().read_file(svc.settings.github_infra_repo, kustomization)
+        if not parse_images(file_result[0]):
+            # Nothing pinned means nothing to drift from: its images are written in the manifests.
+            return "manifests", f"{kustomization} pins no images: versions are set in its manifests.", None
+        return "kustomize", "", file_result
     except UpstreamError as exc:
         if exc.status == 404:
             return "manifests", f"No kustomization.yaml in {path}: ArgoCD applies it as plain manifests.", None
@@ -133,23 +169,28 @@ async def _read_pins(app: str, path: str, errors: dict[str, str], svc: Services)
     return "kustomize", "", None
 
 
-async def _components(app: str, path: str, file_result: Any, errors: dict[str, str]) -> list[ComponentDelivery]:
+async def _components(
+    app: str, path: str, file_result: Any, workloads: list[WorkloadSummary], errors: dict[str, str], force: bool
+) -> list[ComponentDelivery]:
     """Build one app's rows: Git pin, running tag, registry state."""
     kustomization = f"{path}/kustomization.yaml"
     git_known = file_result is not None
     pins = parse_images(file_result[0]) if file_result else []
 
-    workloads = await attempt(f"k8s.{app}", lambda: k8s.provider.get().workloads(app), errors) or []
     running: dict[str, tuple[str, bool]] = {}
     for workload in workloads:
         for image in workload.images:
             name, _, _ = image.rpartition(":")
             running[name or image] = (_tag_of(image), workload.complete)
 
+    async def registry(image: str) -> Registry:
+        return await _cached(f"tags.{image}", lambda found: _newest_tags(image, found), errors, force)
+
+    built = await asyncio.gather(*(registry(pin.short) for pin in pins))
+
     rows: list[ComponentDelivery] = []
-    for pin in pins:
+    for pin, (newest, green, published, recent) in zip(pins, built, strict=True):
         running_tag, complete = running.pop(pin.name, ("", False))
-        newest, green, published, recent = await _newest_tags(pin.short, errors)
 
         behind_by = recent.index(pin.new_tag) if pin.new_tag in recent else (len(recent) if newest else 0)
         status, note = _classify(
@@ -197,15 +238,36 @@ async def _components(app: str, path: str, file_result: Any, errors: dict[str, s
 @router.get("/overview", response_model=DeliveryOverview)
 async def overview(
     include_prs: bool = Query(True, description="Also list open pull requests on the infra repo."),
+    refresh: bool = Query(False, description="Wait for GitHub and GHCR instead of answering from the cache."),
     svc: Services = Depends(services),
 ) -> DeliveryOverview:
-    """Every app's Git pin, running tag and newest green build, side by side."""
-    errors: dict[str, str] = {}
+    """Every app's Git pin, running tag and newest green build, side by side.
 
-    apps = await attempt("argocd", lambda: argocd.provider.get().list_apps(), errors) or []
+    ArgoCD and the cluster are read live. What GitHub and GHCR say comes from
+    the cache when it is there; ``refreshing`` tells the page that a newer
+    answer is on its way.
+    """
+    errors: dict[str, str] = {}
+    repo = svc.settings.github_infra_repo
+
+    async def open_prs(found: dict[str, str]) -> list[dict[str, Any]]:
+        return await attempt("github.prs", lambda: github.provider.get().list_prs(repo, state="open"), found) or []
+
+    async def pull_requests() -> list[dict[str, Any]]:
+        return await _cached("prs", open_prs, errors, refresh) if include_prs else []
+
+    apps, workloads, prs = await asyncio.gather(
+        attempt("argocd", lambda: argocd.provider.get().list_apps(), errors),
+        attempt("k8s.workloads", lambda: k8s.provider.get().workloads("all"), errors),
+        pull_requests(),
+    )
 
     async def one(app: Any) -> AppDelivery:
-        tracking, note, file_result = await _read_pins(app.name, app.path, errors, svc)
+        tracking, note, file_result = await _cached(
+            f"pins.{app.name}.{app.path}", lambda found: _read_pins(app.name, app.path, found, svc), errors, refresh
+        )
+        mine = [w for w in workloads or [] if w.namespace == (app.namespace or app.name)]
+        pinned = [w for w in workloads or [] if w.namespace == app.name]
         return AppDelivery(
             name=app.name,
             namespace=app.namespace,
@@ -216,16 +278,20 @@ async def overview(
             path=app.path,
             tracking=tracking,
             note=note,
-            components=(await _components(app.name, app.path, file_result, errors) if tracking == "kustomize" else []),
+            pods_ready=sum(w.ready for w in mine),
+            pods_desired=sum(w.desired for w in mine),
+            components=(
+                await _components(app.name, app.path, file_result, pinned, errors, refresh)
+                if tracking == "kustomize"
+                else []
+            ),
         )
 
-    rows = list(await asyncio.gather(*(one(app) for app in apps))) if apps else []
+    rows = list(await asyncio.gather(*(one(app) for app in apps or [])))
 
-    pull_requests: list[PullRequestView] = []
-    if include_prs:
-        repo = svc.settings.github_infra_repo
-        found = await attempt("github.prs", lambda: github.provider.get().list_prs(repo, state="open"), errors) or []
-        pull_requests = [
+    return DeliveryOverview(
+        apps=rows,
+        pull_requests=[
             PullRequestView(
                 repo=repo,
                 number=pr["number"],
@@ -236,7 +302,16 @@ async def overview(
                 draft=bool(pr.get("draft")),
                 url=pr.get("url", ""),
             )
-            for pr in found
-        ]
+            for pr in prs
+        ],
+        errors=errors,
+        refreshing=cache.refreshing,
+    )
 
-    return DeliveryOverview(apps=rows, pull_requests=pull_requests, errors=errors)
+
+async def warm(svc: Services) -> None:
+    """Fill the cache at startup, so the first person to open the page does not wait for GitHub."""
+    try:
+        await overview(include_prs=True, refresh=False, svc=svc)
+    except Exception as exc:  # noqa: BLE001 - a cold cache is slower, not broken
+        logger.warning("delivery.warm_failed", error=str(exc))

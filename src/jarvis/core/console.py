@@ -445,6 +445,10 @@ class AppDelivery(BaseModel):
     note: str = ""
     """Why an app that is not ``kustomize`` has no rows."""
 
+    pods_ready: int = 0
+    pods_desired: int = 0
+    """Replicas over every workload of the app's namespace."""
+
     components: list[ComponentDelivery] = Field(default_factory=list)
 
     @property
@@ -471,6 +475,8 @@ class DeliveryOverview(BaseModel):
     apps: list[AppDelivery] = Field(default_factory=list)
     pull_requests: list[PullRequestView] = Field(default_factory=list)
     errors: dict[str, str] = Field(default_factory=dict)
+    refreshing: bool = False
+    """The GitHub part came from the cache and a newer one is being fetched: ask again in a moment."""
     fetched_at: datetime = Field(default_factory=_now)
 
 
