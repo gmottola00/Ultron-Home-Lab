@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import codecs
+import json
 from typing import Any, AsyncIterator
 
 from quaerium.agents import get_logger
@@ -199,30 +200,42 @@ class K8sClient:
             raise UpstreamError("k8s", f"read log for {namespace}/{pod} failed: {exc}") from exc
 
     async def list_events(self, namespace: str = "all", *, limit: int = 30) -> list[dict[str, Any]]:
-        """Return recent cluster events, newest first."""
+        """Return recent cluster events, newest first.
+
+        The API server's own ``limit`` returns the first page in key order, not
+        the latest events, so everything is listed and cut after sorting. Read
+        as plain JSON: building a model object for each of a few hundred events
+        holds the event loop for longer than the request itself takes.
+        """
         core = await self._core()
         try:
-            result = (
-                await core.list_event_for_all_namespaces(limit=limit)
+            response = (
+                await core.list_event_for_all_namespaces(_preload_content=False)
                 if namespace == "all"
-                else await core.list_namespaced_event(namespace, limit=limit)
+                else await core.list_namespaced_event(namespace, _preload_content=False)
             )
+            # Unparsed responses skip the client's own status check.
+            if response.status >= 400:
+                raise UpstreamError("k8s", f"HTTP {response.status} {response.reason}", status=response.status)
+            items = json.loads(await response.read()).get("items") or []
         except Exception as exc:
             raise UpstreamError("k8s", f"list_event failed: {exc}") from exc
 
-        events = [
-            {
-                "namespace": e.metadata.namespace,
-                "type": e.type or "",
-                "reason": e.reason or "",
-                "object": f"{e.involved_object.kind}/{e.involved_object.name}" if e.involved_object else "",
-                "message": (e.message or "").strip(),
-                "count": e.count or 1,
-                "at": str(e.last_timestamp or e.event_time or ""),
-            }
-            for e in result.items
-        ]
-        return sorted(events, key=lambda e: e["at"], reverse=True)
+        events = []
+        for e in items:
+            target = e.get("involvedObject") or {}
+            events.append(
+                {
+                    "namespace": e["metadata"].get("namespace", ""),
+                    "type": e.get("type") or "",
+                    "reason": e.get("reason") or "",
+                    "object": f"{target.get('kind', '')}/{target.get('name', '')}" if target else "",
+                    "message": (e.get("message") or "").strip(),
+                    "count": e.get("count") or 1,
+                    "at": e.get("lastTimestamp") or e.get("eventTime") or "",
+                }
+            )
+        return sorted(events, key=lambda e: e["at"], reverse=True)[:limit]
 
     async def rollout_status(self, namespace: str, deployment: str) -> dict[str, Any]:
         """Return a deployment's replica counts and current image."""
