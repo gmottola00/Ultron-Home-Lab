@@ -17,7 +17,7 @@ import type {
   WorkloadSummary,
 } from "./types";
 
-async function get<T>(path: string): Promise<T> {
+export async function get<T>(path: string): Promise<T> {
   const response = await fetch(path, { headers: { accept: "application/json" } });
   if (!response.ok) {
     // FastAPI puts the reason in `detail`; surface it instead of a bare status.

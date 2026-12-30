@@ -1,4 +1,4 @@
-import { Activity, Bell, GraduationCap, ListChecks, ShieldCheck, Settings, Siren, Wrench, type LucideIcon } from "lucide-react";
+import { Activity, Bell, GraduationCap, ListChecks, Rocket, ShieldCheck, Settings, Siren, Wrench, type LucideIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { HudPage } from "../components/hud";
 import { PushSheet } from "../components/push/PushSheet";
@@ -19,6 +19,7 @@ export function More() {
       <div className="panel max-w-2xl divide-y divide-white/6 overflow-hidden">
         <Link icon={ShieldCheck} to={href("jarvis", "approvals")} name="Approvals" line="What Ultron may not do without you" count={counts?.approvals} />
         <Link icon={Siren} to={href("status", "alerts")} name="Alerts" line="What Alertmanager is firing" count={counts?.alerts} />
+        <Link icon={Rocket} to={href("delivery")} name="Delivery" line="Where the newest version of each app has got to" />
         <Link icon={ListChecks} to={href("jarvis", "runs")} name="Runs" line="What Ultron did, step by step" />
         <Link icon={Wrench} to={href("jarvis", "tools")} name="Tools" line="What Ultron is able to do" />
         <Link icon={Activity} to={href("cluster", "events")} name="Events" line="The latest from the cluster" />

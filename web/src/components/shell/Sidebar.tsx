@@ -1,5 +1,6 @@
 import {
   Bell,
+  GitBranch,
   GraduationCap,
   HeartPulse,
   Menu,
@@ -27,6 +28,7 @@ export interface NavItem<T extends string> {
 export const ICONS = {
   status: HeartPulse,
   cluster: Server,
+  projects: GitBranch,
   delivery: Rocket,
   jarvis: MessageSquare,
   settings: Settings,
@@ -44,8 +46,8 @@ function storedCollapsed(): boolean {
 }
 
 /**
- * The left rail: four questions — is everything fine, what runs, what ships,
- * ask Ultron — and settings in the footer. Collapsed it is icons only. A
+ * The left rail: is everything fine, what runs, what is being built, what
+ * ships, ask Ultron — and settings in the footer. Collapsed it is icons only. A
  * phone has the bottom `TabBar` instead.
  */
 export function Sidebar<T extends string>({

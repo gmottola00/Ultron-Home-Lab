@@ -55,6 +55,30 @@ async def read_file(path: str, repo: str | None = None, ref: str | None = None) 
     return f"{target}:{path}{f'@{ref}' if ref else ''}\n\n{content}"
 
 
+MAX_PATHS = 400
+
+
+@tool(namespace="github", risk=RiskLevel.READ)
+async def list_files(repo: str | None = None, under: str = "", ref: str | None = None) -> str:
+    """List the files of a repository, to find what to read before changing code.
+
+    Args:
+        repo: Repository name; defaults to the home lab infrastructure repo.
+        under: Only paths that start with this, e.g. "web/src/".
+        ref: Branch, tag or commit SHA. Defaults to the default branch.
+    """
+    target = _default_repo(repo)
+    paths, cut = await provider.get().list_files(target, ref=ref)
+    found = [p for p in paths if p.startswith(under)]
+    if not found:
+        return f"{target}: no files{f' under {under}' if under else ''}."
+    more = len(found) - MAX_PATHS
+    note = f"\n... and {more} more: narrow it with `under`." if more > 0 else ""
+    if cut:
+        note += "\nGitHub cut this list short: some files are missing from it."
+    return f"{target}: {len(found)} file(s)\n" + "\n".join(found[:MAX_PATHS]) + note
+
+
 @tool(namespace="github", risk=RiskLevel.READ)
 async def list_prs(repo: str | None = None, state: Literal["open", "closed", "all"] = "open") -> str:
     """List pull requests in a repository.
@@ -230,6 +254,7 @@ async def merge_pr(
 
 TOOLS: list[ToolSpec] = [
     read_file,
+    list_files,
     list_prs,
     check_runs,
     create_branch,
