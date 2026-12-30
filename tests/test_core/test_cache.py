@@ -110,3 +110,24 @@ class TestConditionalGet:
             current.update(etag='"b"', body=[2])
             assert await body() == [2]
         assert seen == [None, '"a"', '"a"']
+
+
+async def test_forget_drops_an_answer_that_was_on_its_way() -> None:
+    cache = SWRCache(60)
+    gate = asyncio.Event()
+
+    async def before() -> str:
+        await gate.wait()
+        return "before the change"
+
+    async def after() -> str:
+        return "after"
+
+    slow = asyncio.create_task(cache.get("k", before))
+    await asyncio.sleep(0)
+    await asyncio.sleep(0)
+    cache.forget("k")
+    assert await cache.get("k", after) == "after"
+    gate.set()
+    assert await slow == "before the change"
+    assert await cache.get("k", before) == "after"

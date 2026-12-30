@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from "react";
 
 const HOLD_MS = 900;
 
+const LOOK = {
+  deep: { button: "bg-ultron-800 text-white", fill: "bg-ultron-700" },
+  primary: { button: "bg-ultron-500 text-ink-950", fill: "bg-white/40" },
+};
+
 /**
  * A button that has to be held, for the one tap that must not happen by
  * accident. Letting go early does nothing.
@@ -9,7 +14,18 @@ const HOLD_MS = 900;
  * A keyboard or a screen reader cannot hold, so there it asks twice: the first
  * press arms it for a few seconds, the second one confirms.
  */
-export function HoldButton({ label, busy, onConfirm }: { label: string; busy: boolean; onConfirm: () => void }) {
+export function HoldButton({
+  label,
+  busy,
+  onConfirm,
+  look = "deep",
+}: {
+  label: string;
+  busy: boolean;
+  onConfirm: () => void;
+  /** `primary` where it is the one action of the view, in the colour of the other primary buttons. */
+  look?: keyof typeof LOOK;
+}) {
   const [holding, setHolding] = useState(false);
   const [armed, setArmed] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -51,11 +67,11 @@ export function HoldButton({ label, busy, onConfirm }: { label: string; busy: bo
         setArmed(true);
         timer.current = setTimeout(() => setArmed(false), 5000);
       }}
-      className="relative min-h-14 w-full touch-none overflow-hidden rounded-full bg-ultron-800 text-base font-semibold text-white select-none [-webkit-touch-callout:none] disabled:opacity-50"
+      className={`relative min-h-14 w-full touch-none overflow-hidden rounded-full text-base font-semibold select-none [-webkit-touch-callout:none] disabled:opacity-50 ${LOOK[look].button}`}
     >
       <span
         aria-hidden
-        className="absolute inset-0 origin-left bg-ultron-700"
+        className={`absolute inset-0 origin-left ${LOOK[look].fill}`}
         style={{ transform: `scaleX(${holding ? 1 : 0})`, transition: `transform ${holding ? HOLD_MS : 150}ms linear` }}
       />
       <span className="relative" aria-live="polite">

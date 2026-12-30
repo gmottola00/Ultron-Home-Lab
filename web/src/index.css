@@ -307,3 +307,63 @@ body {
 .font-mono :is(.text-\[9px\], .text-\[10px\], .text-\[11px\], .text-xs) {
   font-size: 13px;
 }
+
+/* --- Projects -------------------------------------------------------------- */
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes sheet-in {
+  from {
+    transform: translateX(110%);
+  }
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+}
+.sheet {
+  animation: sheet-up 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@media (min-width: 768px) {
+  .sheet {
+    animation-name: sheet-in;
+  }
+}
+.sheet-veil {
+  animation: appear 200ms ease;
+}
+.settle {
+  animation: settle 320ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* The eye on the wire: a thing to take between two fingers. */
+.eye-grip {
+  background:
+    radial-gradient(circle at 46% 42%, #fff 0 2px, #ffb0aa 4px, var(--color-ultron-500) 7px, var(--color-ultron-600) 9px, #1a0808 10px 13px, color-mix(in oklch, var(--color-ultron-500) 75%, transparent) 14px, color-mix(in oklch, var(--color-ultron-700) 60%, transparent) 18px, #160808 20.5px, transparent 21px),
+    linear-gradient(150deg, #c3cad2, #3b3536 45%, #1a1415);
+  box-shadow:
+    inset 0 1px rgb(255 255 255 / 0.5),
+    0 2px 3px rgb(5 1 1 / 0.8),
+    0 12px 20px rgb(5 1 1 / 0.7);
+  transition: transform 180ms cubic-bezier(0.3, 1.5, 0.5, 1);
+}
+:active > .eye-grip {
+  transform: scale(1.14);
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .sheet-veil,
+  .settle {
+    animation: none;
+  }
+}

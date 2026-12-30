@@ -88,7 +88,7 @@ class TestSetReplicas:
         result = await registry.invoke(ToolCall(id="x", name="github__set_replicas", args=args))
         assert not result.ok
         assert expected in result.content
-        assert len(github.provider.get()._prs) == 1  # only the fixture PR
+        assert len(await github.provider.get().list_prs("Home-Lab-Infra")) == 1  # only the fixture PR
 
 
 class TestGHCR:

@@ -68,6 +68,19 @@ class SWRCache:
         result: T = await asyncio.shield(self._refresh(key, fetch))
         return result
 
+    def put(self, key: str, value: Any) -> None:
+        """Store an answer known without asking, such as what was just written."""
+        self._entries.pop(key, None)
+        self._entries[key] = _Entry(value, self._clock())
+        while len(self._entries) > self._max:
+            self._entries.pop(next(iter(self._entries)))
+
+    def forget(self, *keys: str) -> None:
+        """Drop answers a write has made wrong, and whatever is being fetched for them."""
+        for key in keys:
+            self._entries.pop(key, None)
+            self._running.pop(key, None)
+
     def _refresh(self, key: str, fetch: Callable[[], Awaitable[T]]) -> asyncio.Task[T]:
         running = self._running.get(key)
         if running is not None:
@@ -75,10 +88,9 @@ class SWRCache:
 
         async def run() -> T:
             value = await fetch()
-            self._entries.pop(key, None)
-            self._entries[key] = _Entry(value, self._clock())
-            while len(self._entries) > self._max:
-                self._entries.pop(next(iter(self._entries)))
+            # Not when it was forgotten meanwhile: the answer is from before the change.
+            if self._running.get(key) is asyncio.current_task():
+                self.put(key, value)
             return value
 
         task = asyncio.create_task(run())
@@ -87,7 +99,8 @@ class SWRCache:
         return task
 
     def _finished(self, key: str, task: asyncio.Task[Any]) -> None:
-        self._running.pop(key, None)
+        if self._running.get(key) is task:
+            del self._running[key]
         # Reading the exception also marks it retrieved: nobody awaits a background refresh.
         if not task.cancelled() and (exc := task.exception()) is not None:
             logger.warning("cache.refresh_failed", key=key, error=str(exc))

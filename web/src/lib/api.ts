@@ -16,7 +16,7 @@ async function get<T>(path: string): Promise<T> {
 }
 
 /** A write. Throws with the backend's `detail` so the message can be shown as is. */
-async function send<T>(method: string, path: string, body?: unknown): Promise<T> {
+export async function send<T>(method: string, path: string, body?: unknown): Promise<T> {
   const response = await fetch(path, {
     method,
     headers: { accept: "application/json", ...(body === undefined ? {} : { "content-type": "application/json" }) },

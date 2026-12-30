@@ -11,25 +11,30 @@ import { Cluster } from "./pages/Cluster";
 import { Delivery } from "./pages/Delivery";
 import { Jarvis } from "./pages/Jarvis";
 import { More } from "./pages/More";
+import { NewProject } from "./pages/NewProject";
+import { Project } from "./pages/Project";
+import { Projects } from "./pages/Projects";
 import { Settings } from "./pages/Settings";
 import { Status } from "./pages/Status";
 
 /**
- * Four questions, one section each: is everything fine (status), what runs
- * (cluster), what ships (delivery), and talking to the agent (jarvis). The
- * console sections only look; a console page hands something to the agent
- * only when a person clicks "Investigate".
+ * One section per question: is everything fine (status), what runs (cluster),
+ * what is being built (projects), what ships (delivery), and talking to the
+ * agent (jarvis). The console sections only look, except projects, where a
+ * person can merge and choose the live version; a page hands something to the
+ * agent only when a person presses the button for it.
  */
 const TABS = [
   { id: "status", label: "status", icon: ICONS.status },
   { id: "cluster", label: "cluster", icon: ICONS.cluster },
+  { id: "projects", label: "projects", icon: ICONS.projects },
   { id: "delivery", label: "delivery", icon: ICONS.delivery },
   { id: "jarvis", label: "ultron", icon: ICONS.jarvis },
 ] as const;
 
 /** The phone's bottom bar: the agent is the eye in the middle, under the thumb,
  * and what the rail keeps in its footer is behind the last one. */
-const PHONE_TABS = [TABS[0], TABS[1], TABS[3], TABS[2], { id: "more", label: "more", icon: ICONS.more }] as const;
+const PHONE_TABS = [TABS[0], TABS[1], TABS[4], TABS[2], { id: "more", label: "more", icon: ICONS.more }] as const;
 
 type Tab = (typeof TABS)[number]["id"] | "settings" | "more";
 
@@ -80,6 +85,14 @@ function Shell() {
             ) : (
               <Cluster tab={section} />
             ))}
+          {tab === "projects" &&
+            (section === "new" && !sub ? (
+              <NewProject />
+            ) : section === "open" && sub ? (
+              <Project key={sub} name={sub} />
+            ) : (
+              <Projects />
+            ))}
           {tab === "delivery" && <Delivery />}
           {tab === "jarvis" && <Jarvis tab={section} />}
           {tab === "settings" && <Settings />}
@@ -88,7 +101,7 @@ function Shell() {
         {!inChat && <RunBar />}
       </main>
 
-      <TabBar items={PHONE_TABS} active={tab === "settings" ? "more" : tab} onSelect={(id) => navigate(id)} badges={badges} />
+      <TabBar items={PHONE_TABS} active={tab === "settings" || tab === "delivery" ? "more" : tab} onSelect={(id) => navigate(id)} badges={badges} />
     </div>
   );
 }

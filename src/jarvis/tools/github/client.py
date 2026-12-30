@@ -78,19 +78,78 @@ class GitHubClient:
 
     async def list_prs(self, repo: str, *, state: str = "open") -> list[dict[str, Any]]:
         payload = await self._request("GET", f"{self._repo_path(repo)}/pulls", params={"state": state, "per_page": 30})
+        return [self._pr(pr) for pr in payload]
+
+    @staticmethod
+    def _pr(pr: dict[str, Any]) -> dict[str, Any]:
+        return {
+            "number": pr["number"],
+            "title": pr["title"],
+            "state": pr["state"],
+            "head": pr["head"]["ref"],
+            "base": pr["base"]["ref"],
+            "draft": pr.get("draft", False),
+            "url": pr["html_url"],
+            "sha": pr["head"]["sha"],
+            "base_sha": pr["base"].get("sha", ""),
+            "updated_at": pr.get("updated_at") or "",
+        }
+
+    async def get_pr(self, repo: str, number: int) -> dict[str, Any]:
+        """One pull request, with its description."""
+        payload = await self._request("GET", f"{self._repo_path(repo)}/pulls/{number}")
+        return {**self._pr(payload), "body": payload.get("body") or ""}
+
+    async def pr_files(self, repo: str, number: int) -> list[dict[str, Any]]:
+        """The files a pull request changes, up to 100."""
+        payload = await self._request("GET", f"{self._repo_path(repo)}/pulls/{number}/files", params={"per_page": 100})
+        return [{"path": f["filename"], "additions": f["additions"], "deletions": f["deletions"]} for f in payload]
+
+    async def list_repos(self) -> list[dict[str, Any]]:
+        """The user's own repositories the token can see, last pushed first, without archived ones."""
+        payload = await self._request(
+            "GET", "/user/repos", params={"affiliation": "owner", "sort": "pushed", "per_page": 100}
+        )
+        return [
+            {"name": r["name"], "private": r["private"], "pushed_at": r.get("pushed_at") or ""}
+            for r in payload
+            if not r.get("archived") and r["owner"]["login"].lower() == self.owner.lower()
+        ]
+
+    async def list_commits(self, repo: str, *, limit: int = 30) -> list[dict[str, Any]]:
+        """Commits reachable from the default branch, newest first. An empty repository has none."""
+        try:
+            payload = await self._request("GET", f"{self._repo_path(repo)}/commits", params={"per_page": limit})
+        except UpstreamError as exc:
+            if exc.status == 409:
+                return []
+            raise
         return [
             {
-                "number": pr["number"],
-                "title": pr["title"],
-                "state": pr["state"],
-                "head": pr["head"]["ref"],
-                "base": pr["base"]["ref"],
-                "draft": pr.get("draft", False),
-                "url": pr["html_url"],
-                "sha": pr["head"]["sha"],
+                "sha": c["sha"],
+                "message": c["commit"]["message"],
+                "at": (c["commit"].get("committer") or {}).get("date", ""),
+                "url": c["html_url"],
+                "parents": [p["sha"] for p in c.get("parents", [])],
             }
-            for pr in payload
+            for c in payload
         ]
+
+    async def list_files(self, repo: str, *, ref: str | None = None) -> tuple[list[str], bool]:
+        """Every file path at a ref, and whether GitHub cut the list short."""
+        at = ref or await self.default_branch(repo)
+        payload = await self._request("GET", f"{self._repo_path(repo)}/git/trees/{at}", params={"recursive": "1"})
+        paths = [entry["path"] for entry in payload.get("tree", []) if entry["type"] == "blob"]
+        return paths, bool(payload.get("truncated"))
+
+    async def branch_exists(self, repo: str, branch: str) -> bool:
+        try:
+            await self._request("GET", f"{self._repo_path(repo)}/git/ref/heads/{branch}")
+        except UpstreamError as exc:
+            if exc.status == 404:
+                return False
+            raise
+        return True
 
     async def check_runs(self, repo: str, ref: str) -> list[dict[str, Any]]:
         """Return CI check runs for a commit, branch or tag."""
@@ -124,6 +183,25 @@ class GitHubClient:
         )
         return str(sha)
 
+    async def create_orphan_branch(self, repo: str, branch: str, path: str, content: str, message: str) -> str:
+        """Create a branch with no history and one file: a place for data that is not code."""
+        root = self._repo_path(repo)
+        tree = await self._request(
+            "POST",
+            f"{root}/git/trees",
+            json={"tree": [{"path": path, "mode": "100644", "type": "blob", "content": content}]},
+        )
+        commit = await self._request(
+            "POST", f"{root}/git/commits", json={"message": message, "tree": tree["sha"], "parents": []}
+        )
+        await self._request("POST", f"{root}/git/refs", json={"ref": f"refs/heads/{branch}", "sha": commit["sha"]})
+        return str(commit["sha"])
+
+    async def create_repo(self, name: str) -> dict[str, Any]:
+        """Create a private repository with a first commit, so it has a default branch."""
+        payload = await self._request("POST", "/user/repos", json={"name": name, "private": True, "auto_init": True})
+        return {"name": payload["name"], "url": payload["html_url"]}
+
     async def commit_file(self, repo: str, path: str, content: str, message: str, branch: str) -> str:
         """Create or update a file on a branch. Returns the commit SHA."""
         body: dict[str, Any] = {
@@ -150,10 +228,12 @@ class GitHubClient:
         )
         return {"number": payload["number"], "url": payload["html_url"], "base": target}
 
-    async def merge_pr(self, repo: str, number: int, *, method: str = "squash") -> dict[str, Any]:
-        payload = await self._request(
-            "PUT", f"{self._repo_path(repo)}/pulls/{number}/merge", json={"merge_method": method}
-        )
+    async def merge_pr(
+        self, repo: str, number: int, *, method: str = "squash", sha: str | None = None
+    ) -> dict[str, Any]:
+        """Merge a pull request. With ``sha``, only while that is still its newest commit (409 otherwise)."""
+        body = {"merge_method": method, **({"sha": sha} if sha else {})}
+        payload = await self._request("PUT", f"{self._repo_path(repo)}/pulls/{number}/merge", json=body)
         return {
             "merged": payload.get("merged", False),
             "sha": payload.get("sha", ""),

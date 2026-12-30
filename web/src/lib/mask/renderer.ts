@@ -105,7 +105,7 @@ function normalMap(): Float32Array {
 }
 
 /** The page's own ground as 0..1 RGB, so the scene has no edge. */
-function groundOf(el: HTMLElement): [number, number, number] {
+export function groundOf(el: HTMLElement): [number, number, number] {
   const probe = document.createElement("canvas").getContext("2d");
   if (!probe) return [0.03, 0.02, 0.02];
   probe.fillStyle = getComputedStyle(el).backgroundColor;

@@ -98,6 +98,22 @@ replaced. Commit message: `chore(<app>): bump <component> to <short-sha>`.
 7. Merging is the user's decision. Offer it; do not assume it.
 """
 
+CODE_FLOW = """\
+# Changing the code of a project
+
+When the user asks for a change to one of the lab's own repositories:
+
+1. `github__list_files` on the repository, then `github__read_file` on what the \
+change touches, tests included. Never write a file you have not read.
+2. Say in one or two sentences what you will change. If the change is too large to \
+make by replacing a few files, say so instead of starting it.
+3. `github__create_branch` named `ultron/<short-topic>`, then one \
+`github__commit_file` per file, each with its complete new content.
+4. `github__open_pr` on that repository, with what changed and why. You cannot run \
+the code: say that its CI is the only test it has had.
+5. Stop there. The user reviews and merges it.
+"""
+
 STOP_FLOW = """\
 # Stopping a workload
 
@@ -146,7 +162,7 @@ def build_system(*, extra: str = "") -> list[dict[str, Any]]:
     """
     text = "\n\n".join(
         part
-        for part in (IDENTITY, HARD_RULE, LAB, DEPLOY_FLOW, INVESTIGATE_FLOW, STOP_FLOW, GATES, STYLE, extra)
+        for part in (IDENTITY, HARD_RULE, LAB, DEPLOY_FLOW, INVESTIGATE_FLOW, CODE_FLOW, STOP_FLOW, GATES, STYLE, extra)
         if part.strip()
     )
     return [{"type": "text", "text": text, "cache_control": {"type": "ephemeral"}}]
