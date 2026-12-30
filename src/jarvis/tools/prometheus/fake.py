@@ -71,6 +71,13 @@ class FakePrometheusClient:
     async def query_range(self, promql: str, *, start: datetime, end: datetime, step: str) -> list[dict[str, Any]]:
         points = 30
         t0, t1 = start.timestamp(), end.timestamp()
+        if "kube_deployment_spec_replicas" in promql:
+            # The status page's last 24 hours: tickup has been short of a pod for five of them.
+            times = [t0 + 300 * i for i in range(int((t1 - t0) // 300) + 1)]
+            if promql.startswith("count("):
+                return [{"metric": {}, "values": [[t, "12"] for t in times]}]
+            late = [[t, "1"] for t in times if t > t1 - 5 * 3600]
+            return [{"metric": {"namespace": "tickup"}, "values": late}]
         series = []
         for labels, value in _samples(promql):
             # tickup-backend leaks: it climbs from 60% to its current value. Everything

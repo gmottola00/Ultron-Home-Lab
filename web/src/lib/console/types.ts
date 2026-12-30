@@ -428,9 +428,34 @@ export interface StatusCounts {
   gpu_up: boolean | null;
 }
 
+/** One app reduced to "does it work?": a plate of the mask on the status page. */
+export interface AppHealth {
+  name: string;
+  /** Empty for the one entry that stands for everything the lab itself runs on. */
+  namespace: string;
+  state: "ok" | "hurt" | "down";
+  pods: number;
+  pods_ready: number;
+}
+
+export interface StatusHour {
+  start: string;
+  /** False when Prometheus has no reading: not the same as no trouble. */
+  known: boolean;
+  /** Namespace → minutes in which it ran fewer replicas than it wants. */
+  down: Record<string, number>;
+}
+
+export interface StatusHistory {
+  hours: StatusHour[];
+  fetched_at: string;
+}
+
 export interface StatusView {
   problems: Problem[];
   counts: StatusCounts;
+  /** Empty when ArgoCD or the cluster did not answer. */
+  apps: AppHealth[];
   errors: Record<string, string>;
   fetched_at: string;
 }

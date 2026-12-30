@@ -2,15 +2,20 @@ import type { ReactNode } from "react";
 import { ChevronDown, ChevronLeft } from "lucide-react";
 import { useState } from "react";
 import { ActionButton, ActionLink, GlowDot, HudPage, LiveStamp, RefreshButton } from "../components/hud";
-import { EyeScene } from "../components/shell/EyeScene";
 import { AlertList } from "../components/status/AlertList";
+import { MaskHero } from "../components/status/MaskHero";
 import { ErrorNote, Learn } from "../components/ui/primitives";
 import { consoleApi } from "../lib/console/api";
+import { mainProblem } from "../lib/console/mask";
 import type { Problem, ProblemKind, StatusCounts } from "../lib/console/types";
 import { since } from "../lib/format";
 import { askJarvis } from "../lib/handoff";
+import { usePolling } from "../lib/hooks/usePolling";
 import { STATUS_MS, useStatus } from "../lib/hooks/useStatus";
 import { href } from "../lib/route";
+
+/** The past only grows by a reading every five minutes. */
+const HISTORY_MS = 300_000;
 
 const KIND_LABEL: Record<ProblemKind, string> = {
   node: "Node",
@@ -23,8 +28,9 @@ const KIND_LABEL: Record<ProblemKind, string> = {
 };
 
 /**
- * "Is everything fine?" — answered by the eye and one number, then by every
- * source that can say no, worst first. The first one is ready to act on.
+ * "Is everything fine?" — answered by Ultron's own face, one plate per app, and
+ * a sentence; then by every source that can say no, worst first. The one that
+ * matters most is ready to act on.
  *
  * Each problem opens the console view that shows it, and the ones the agent
  * can look into carry "Ask Ultron": it renders the playbook for that problem
@@ -37,58 +43,38 @@ export function Status({ tab }: { tab?: string }) {
 
 function Overview() {
   const { data, error, refresh, refreshing } = useStatus();
-  const problems = data?.problems ?? [];
-  const [worst, ...rest] = problems;
+  const history = usePolling(consoleApi.statusHistory, HISTORY_MS, null, { cache: "status-history" });
+  const main = data ? mainProblem(data) : undefined;
+  const rest = (data?.problems ?? []).filter((p) => p !== main);
   const counts = data?.counts;
 
   return (
     <div className="h-full overflow-x-hidden overflow-y-auto">
-      <section className="relative isolate overflow-hidden">
-        <EyeScene
-          pods={counts?.pods ?? 48}
-          unwell={counts?.unhealthy_pods ?? 0}
-          // Data we can no longer confirm must not look alive.
-          awake={Boolean(data) && !error}
-          className="absolute top-[-7.5rem] left-1/2 -z-10 size-[25rem] -translate-x-[36%] md:top-[-15rem] md:right-[4rem] md:left-auto md:size-[50rem] md:translate-x-0"
-        />
-        {/* Quiet behind the words, and no seam where the scene ends. */}
-        <div
-          aria-hidden
-          className="absolute inset-0 -z-10 bg-[linear-gradient(to_bottom,transparent_10rem,var(--color-ink-950)_21rem)] md:bg-linear-to-r md:from-ink-950/80 md:from-10% md:via-ink-950/20 md:via-40% md:to-transparent"
-        />
-        <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-48 bg-linear-to-t from-ink-950 to-transparent" />
+      <MaskHero
+        status={data}
+        failed={Boolean(error)}
+        history={history.data}
+        main={main}
+        actions={(p) => <Actions key={p.id} problem={p} main />}
+        stamp={<LiveStamp error={Boolean(error)} every={STATUS_MS} at={data?.fetched_at} />}
+        refresh={
+          <RefreshButton
+            onClick={() => {
+              refresh();
+              history.refresh();
+            }}
+            refreshing={refreshing}
+          />
+        }
+      />
 
-        <div className="mx-auto max-w-[76rem] px-5 pt-[max(env(safe-area-inset-top),1rem)] pb-6 sm:px-8 md:pt-8 md:pb-16">
-          <div className="ml-auto w-fit rounded-full bg-ink-950/50">
-            <RefreshButton onClick={refresh} refreshing={refreshing} />
-          </div>
-          <div className="mt-32 flex flex-col gap-6 md:mt-56 md:flex-row md:items-end md:justify-between md:gap-16">
-            <header>
-              <Headline count={data ? problems.length : null} failed={Boolean(error)} />
-              <p className="mt-2 text-base text-ink-300 md:mt-4 md:text-xl md:leading-8">
-                {counts && `${counts.pods - counts.unhealthy_pods} of ${counts.pods} pods are well. `}
-                <span className="text-ink-400">
-                  <LiveStamp error={Boolean(error)} every={STATUS_MS} at={data?.fetched_at} />
-                </span>
-              </p>
-            </header>
-            {worst && (
-              <div className="glass glass-front w-full shrink-0 md:w-[28rem]">
-                <Worst key={worst.id} problem={worst} />
-              </div>
-            )}
-          </div>
-        </div>
-      </section>
-
-      <div className="mx-auto max-w-[76rem] space-y-10 px-5 pb-10 sm:px-8 md:space-y-16 md:pb-24">
+      <div className="mx-auto max-w-[76rem] space-y-10 px-5 pt-6 pb-10 sm:px-8 md:space-y-16 md:pb-24">
         <ErrorNote errors={data ? null : error} />
         <Learn topic="events" />
-        {counts && <Systems counts={counts} />}
         {rest.length > 0 && (
           <section>
             <h2 className="mb-4 font-display text-2xl leading-8 font-semibold text-white md:mb-6 md:text-[2rem] md:leading-10">
-              Then these
+              {main ? "Then these" : "Worth a look"}
             </h2>
             <ul className="panel divide-y divide-white/6 overflow-hidden">
               {rest.map((p) => (
@@ -97,6 +83,7 @@ function Overview() {
             </ul>
           </section>
         )}
+        {counts && <Systems counts={counts} />}
         {data && Object.keys(data.errors).length > 0 && (
           <div className="space-y-2">
             <p className="text-sm text-ink-400">These sources did not answer, so something may be missing:</p>
@@ -105,21 +92,6 @@ function Overview() {
         )}
       </div>
     </div>
-  );
-}
-
-function Headline({ count, failed }: { count: number | null; failed: boolean }) {
-  const words =
-    "font-display text-5xl leading-14 font-semibold tracking-[-0.02em] text-balance text-white md:text-7xl md:leading-18 md:tracking-[-0.03em]";
-  if (count === null) return <h1 className={words}>{failed ? "Can't reach the lab" : "Looking at the lab"}</h1>;
-  if (count === 0) return <h1 className={words}>All good</h1>;
-  return (
-    <h1 className="flex items-end gap-3 font-display font-semibold text-white md:gap-5">
-      <span className="text-[6rem] leading-18 tracking-[-0.04em] tabular-nums md:text-[10rem] md:leading-32 md:tracking-[-0.05em]">
-        {count}
-      </span>
-      <span className="text-[2rem] leading-10 tracking-[-0.01em] md:text-5xl md:leading-14">{count === 1 ? "problem" : "problems"}</span>
-    </h1>
   );
 }
 
@@ -186,20 +158,6 @@ function Actions({ problem: p, main = false }: { problem: Problem; main?: boolea
         )}
       </div>
     </>
-  );
-}
-
-/** The one to start from, in full. */
-function Worst({ problem: p }: { problem: Problem }) {
-  return (
-    <div className="space-y-4 p-5 md:p-8">
-      <div>
-        <h2 className="font-display text-2xl leading-8 font-semibold [overflow-wrap:anywhere] text-white">{p.title}</h2>
-        <p className="mt-1 text-sm text-ink-300">{context(p)}</p>
-      </div>
-      {p.detail && <p className="line-clamp-3 text-base leading-6 [overflow-wrap:anywhere] text-ink-200">{p.detail}</p>}
-      <Actions problem={p} main />
-    </div>
   );
 }
 
