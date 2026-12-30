@@ -13,6 +13,7 @@ for one problem, and the page sends it as the first message of a new chat.
 from __future__ import annotations
 
 import asyncio
+import re
 from datetime import datetime, timedelta, timezone
 from typing import Any, Literal
 
@@ -40,6 +41,9 @@ MAX_EVENTS = 10
 _BROKEN_REASONS = frozenset(
     {"CrashLoopBackOff", "ImagePullBackOff", "ErrImagePull", "OOMKilled", "Error", "CreateContainerConfigError"}
 )
+
+
+_CRON_RUN = re.compile(r"-\d{8,}$")
 
 
 class Brief(BaseModel):
@@ -81,6 +85,30 @@ def _workload_of(pod: PodDetail) -> str:
 def _needs_look(pod: PodDetail) -> bool:
     """Not Running-and-ready. A finished Job pod (Succeeded) is done, not broken."""
     return pod.phase != "Succeeded" and not pod.healthy
+
+
+def _task_of(pod: PodDetail) -> tuple[str, str] | None:
+    """What a Job's pod was there to do; the runs of one CronJob share it.
+
+    A CronJob names its Jobs ``<cronjob>-<minutes since the epoch>``.
+    """
+    kind, _, job = pod.owner.partition("/")
+    return (pod.namespace, _CRON_RUN.sub("", job)) if kind == "Job" else None
+
+
+def _made_good(pod: PodDetail, pods: list[PodDetail]) -> bool:
+    """A failed attempt at a Job that a later pod completed.
+
+    Kubernetes keeps the failed pod around for its logs, long after the retry
+    or the next scheduled run did the work.
+    """
+    task = _task_of(pod)
+    if pod.phase != "Failed" or task is None or pod.created_at is None:
+        return False
+    return any(
+        p.phase == "Succeeded" and p.created_at is not None and p.created_at > pod.created_at and _task_of(p) == task
+        for p in pods
+    )
 
 
 def _node_problems(nodes: list[NodeStatus]) -> list[Problem]:
@@ -278,7 +306,8 @@ async def status(svc: Services = Depends(services)) -> StatusView:
     nodes, apps, alerts, events = nodes or [], apps or [], alerts or [], events or []
     live_pods = None if pods is None else {f"{p.namespace}/Pod/{p.name}" for p in pods}
     total_pods = len(pods or [])
-    pods = [p for p in pods or [] if _needs_look(p)]
+    everything = pods or []
+    pods = [p for p in everything if _needs_look(p) and not _made_good(p, everything)]
     pending = svc.audit.pending()
 
     problems = _node_problems(nodes) + _pod_problems(pods) + _argo_problems(apps) + _alert_problems(alerts)
