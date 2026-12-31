@@ -41,12 +41,15 @@ export function Composer({
     if (!text || busy || disabled) return;
     onSend(text);
     setValue("");
-    if (area.current) area.current.style.height = "auto";
+    if (!area.current) return;
+    area.current.style.height = "auto";
+    // On a phone the keyboard goes away: the answer needs the room.
+    if (matchMedia("(pointer: coarse)").matches) area.current.blur();
   }
 
   return (
     <div className="px-5 pt-2 pb-7 sm:px-8 md:pb-[max(env(safe-area-inset-bottom),1rem)]">
-      <div className="mx-auto max-w-4xl">
+      <div className="mx-auto max-w-3xl">
         <div className="rounded-3xl bg-ink-900 inset-ring inset-ring-white/10 transition-shadow focus-within:inset-ring-white/30">
           <textarea
             ref={area}

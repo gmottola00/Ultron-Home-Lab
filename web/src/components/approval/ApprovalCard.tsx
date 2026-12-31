@@ -10,10 +10,20 @@ import { questionFor } from "./question";
  * can still be read while deciding. The run is suspended until this is
  * answered: closing the tab does not decline it, it just leaves it pending.
  */
-export function ApprovalCard({ approval, busy, onDecide }: { approval: PendingApproval; busy: boolean; onDecide: (approved: boolean) => void }) {
+export function ApprovalCard({
+  approval,
+  busy,
+  onDecide,
+  onHolding,
+}: {
+  approval: PendingApproval;
+  busy: boolean;
+  onDecide: (approved: boolean) => void;
+  onHolding?: (holding: boolean) => void;
+}) {
   return (
-    <section role="alertdialog" aria-label="Approval needed" className="mx-auto w-full max-w-4xl px-5 pt-2 sm:px-8">
-      <div className="panel panel-warn space-y-4 p-5 md:p-6">
+    <section role="alertdialog" aria-label="Approval needed" className="mx-auto w-full max-w-3xl px-5 pt-2 sm:px-8">
+      <div className="space-y-2 border-t border-white/8 pt-4">
         <div>
           <h2 className="font-display text-2xl leading-8 font-semibold text-white">{questionFor(approval.tool, approval.args)}</h2>
           {approval.why && <p className="mt-0.5 text-base leading-6 text-ink-300">{approval.why}</p>}
@@ -25,7 +35,7 @@ export function ApprovalCard({ approval, busy, onDecide }: { approval: PendingAp
           </pre>
         </details>
         <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
-          <HoldButton label="Hold to approve" busy={busy} onConfirm={() => onDecide(true)} />
+          <HoldButton label="Hold to approve" look="primary" busy={busy} onHolding={onHolding} onConfirm={() => onDecide(true)} />
           <ActionButton onClick={() => onDecide(false)} disabled={busy} className="sm:px-8">
             Decline
           </ActionButton>

@@ -27,6 +27,8 @@ export function Dashboard() {
   const [model, setModel] = useState<string>(() => storedModel() ?? "");
   /** Text handed back to the composer after the user declined the fallback. */
   const [draft, setDraft] = useState<{ text: string } | undefined>(undefined);
+  /** The approval is under the finger: the mouth fills with it. */
+  const [holding, setHolding] = useState(false);
 
   // A remembered model the gateway no longer offers falls back to the default.
   const activeModel = catalog?.models.some((m) => m.id === model) ? model : (catalog?.default ?? "");
@@ -56,43 +58,31 @@ export function Dashboard() {
 
   const llmDown = capabilities !== null && !capabilities.llm_ready;
   const waiting = chat.approval !== null;
-  const state = waiting ? "Waiting for you" : chat.busy ? "Working" : "Ready";
 
   return (
-    <div className="flex h-full min-h-0 flex-col">
-      <header className="relative z-10 flex shrink-0 items-center gap-2 px-5 pt-[max(env(safe-area-inset-top),0.75rem)] pb-3 md:hidden">
-        <div className="flex-1">
-          <h1 className="font-display text-[2rem] leading-8 font-semibold tracking-[-0.01em] text-white">Ultron</h1>
-          <p className={`text-sm leading-5 ${waiting ? "text-amber-300" : "text-ink-400"}`}>{state}</p>
-        </div>
-        <a
-          href={href("jarvis", "runs")}
-          aria-label="Past runs"
-          className="grid size-12 place-items-center rounded-full bg-ink-950/50 text-ink-200 hover:bg-white/6 hover:text-white"
-        >
+    <div className="relative flex h-full min-h-0 flex-col">
+      {/* Over the mouth, which reaches the top of the screen. */}
+      <header className="pointer-events-none absolute inset-x-0 top-0 z-10 flex justify-between px-2 pt-[max(env(safe-area-inset-top),0.5rem)] *:pointer-events-auto md:hidden">
+        <h1 className="sr-only">Ultron</h1>
+        <a href={href("jarvis", "runs")} aria-label="Past runs" className="grid size-12 place-items-center rounded-full text-ink-200 hover:text-white">
           <ListChecks className="size-5" />
         </a>
-        <button
-          type="button"
-          onClick={chat.newChat}
-          aria-label="New chat"
-          className="grid size-12 place-items-center rounded-full bg-ink-950/50 text-ink-200 hover:bg-white/6 hover:text-white"
-        >
+        <button type="button" onClick={chat.newChat} aria-label="New chat" className="grid size-12 place-items-center rounded-full text-ink-200 hover:text-white">
           <SquarePen className="size-5" />
         </button>
       </header>
 
       {llmDown && (
-        <p className="border-b border-amber-500/25 bg-amber-500/5 px-4 py-2 text-sm text-amber-300 sm:px-5">
+        <p className="relative z-20 order-1 bg-ink-950 px-5 py-2 text-center text-sm text-amber-300">
           ANTHROPIC_API_KEY is not set, so the chat is off. The other pages still work.
         </p>
       )}
       <div className="min-h-24 flex-1 basis-0">
-        <MessageList messages={chat.messages} onSuggest={chat.ready && !llmDown && !chat.busy ? send : undefined} />
+        <MessageList messages={chat.messages} waiting={waiting} holding={holding && waiting} onSuggest={chat.ready && !llmDown && !chat.busy ? send : undefined} />
       </div>
       {chat.approval && (
         <div className="min-h-0 overflow-y-auto pb-7 md:pb-4">
-          <ApprovalCard approval={chat.approval} busy={chat.busy} onDecide={chat.decide} />
+          <ApprovalCard approval={chat.approval} busy={chat.busy} onDecide={chat.decide} onHolding={setHolding} />
         </div>
       )}
       {/* Another message while a call waits would leave that call without its answer.
