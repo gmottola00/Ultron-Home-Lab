@@ -67,7 +67,7 @@ const COMPONENTS: Components = {
     const language = /language-(\S+)/.exec(className)?.[1] ?? "text";
     return (
       <div className="my-3 overflow-hidden rounded-2xl bg-ink-900">
-        <div className="flex items-center justify-between border-b border-white/6 px-4 py-1">
+        <div data-chrome className="flex items-center justify-between border-b border-white/6 px-4 py-1">
           <span className="flex items-center gap-1.5 text-[10px] text-ink-500 first-letter:uppercase">
             {language}
           </span>

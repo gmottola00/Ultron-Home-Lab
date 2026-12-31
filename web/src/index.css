@@ -308,6 +308,48 @@ body {
   font-size: 13px;
 }
 
+/* --- Chat ------------------------------------------------------------------ */
+
+/* His mouth, as tall as the screen can spare. It gives way to what needs the
+ * room: the keyboard, and an approval. */
+.voice-stage {
+  height: calc(clamp(180px, 32dvh, 320px) + env(safe-area-inset-top) * 0.6);
+}
+.voice-stage-low {
+  height: calc(clamp(120px, 20dvh, 200px) + env(safe-area-inset-top) * 0.6);
+}
+@media (pointer: coarse) {
+  body:has(textarea:focus) .voice-stage {
+    height: calc(112px + env(safe-area-inset-top) * 0.6);
+  }
+}
+@media (min-width: 768px) {
+  .voice-stage {
+    height: min(40dvh, 400px);
+  }
+  .voice-stage-low {
+    height: min(26dvh, 280px);
+  }
+}
+/* An answer opens with its point: the first lines are larger. */
+.voice-answer > div > p:first-child {
+  font-size: 20px;
+  line-height: 32px;
+}
+::highlight(voice-trouble) {
+  color: var(--color-rose-300);
+}
+::highlight(voice-rest) {
+  color: var(--color-ink-600);
+}
+::highlight(voice-near) {
+  color: var(--color-ink-200);
+}
+::highlight(voice-on) {
+  color: #fff;
+  background-color: var(--color-ultron-800);
+}
+
 /* --- Projects -------------------------------------------------------------- */
 
 @keyframes sheet-up {

@@ -18,11 +18,14 @@ export function HoldButton({
   label,
   busy,
   onConfirm,
+  onHolding,
   look = "deep",
 }: {
   label: string;
   busy: boolean;
   onConfirm: () => void;
+  /** Told when the finger goes down and when it lets go, for a scene that follows it. */
+  onHolding?: (holding: boolean) => void;
   /** `primary` where it is the one action of the view, in the colour of the other primary buttons. */
   look?: keyof typeof LOOK;
 }) {
@@ -36,6 +39,7 @@ export function HoldButton({
     if (!holding) return;
     clearTimeout(timer.current);
     setHolding(false);
+    onHolding?.(false);
   };
 
   return (
@@ -45,9 +49,11 @@ export function HoldButton({
       onPointerDown={(event) => {
         if (event.button !== 0) return;
         setHolding(true);
+        onHolding?.(true);
         clearTimeout(timer.current);
         timer.current = setTimeout(() => {
           setHolding(false);
+          onHolding?.(false);
           onConfirm();
         }, HOLD_MS);
       }}

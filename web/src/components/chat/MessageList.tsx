@@ -1,162 +1,150 @@
-import { ArrowDown, CircleAlert, Shuffle } from "lucide-react";
-import { memo, useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { Message } from "../../lib/types";
+import { ArrowDown, CircleAlert } from "lucide-react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useStatus } from "../../lib/hooks/useStatus";
-import { EyeScene } from "../shell/EyeScene";
-import { UltronCore } from "../shell/UltronCore";
-import { CopyButton } from "./CopyButton";
+import type { Message } from "../../lib/types";
+import { mark } from "../../lib/voice/marks";
+import { atRest, groupsOf, rangeOf, speaking, wordsOf, type Word } from "../../lib/voice/words";
 import { Markdown } from "./Markdown";
-import { ThinkingBlock } from "./ThinkingBlock";
-import { ToolCallCard } from "./ToolCallCard";
+import { Mouth } from "./Mouth";
+import { Doing, Work } from "./Work";
 
 const SUGGESTIONS = ["Come sta il cluster?", "Quali pod sono in crash e perché?", "Cosa è stato deployato oggi?", "Ci sono alert attivi?"];
 
 function EmptyState({ onSuggest }: { onSuggest?: (prompt: string) => void }) {
-  const counts = useStatus().data?.counts;
   return (
-    <div className="relative h-full">
-      {/* Reaches up behind the page's header, so the scene has no edge there. */}
-      <div aria-hidden className="absolute inset-x-0 -top-32 bottom-0 overflow-hidden">
-        <EyeScene
-          pods={counts?.pods ?? 48}
-          unwell={counts?.unhealthy_pods ?? 0}
-          className="absolute top-[-3rem] left-1/2 size-[24rem] -translate-x-[36%] md:top-[-14rem] md:left-[60%] md:size-[50rem] md:-translate-x-1/2"
-        />
-        <div className="absolute inset-0 bg-linear-to-t from-ink-950 from-45% to-transparent to-75% md:from-30% md:to-65%" />
-        <div className="absolute inset-0 bg-linear-to-r from-ink-950 from-10% to-transparent to-50% md:from-20%" />
-      </div>
-      <div className="relative flex h-full flex-col justify-end overflow-y-auto px-5 pb-4 sm:px-8 md:pb-10">
-        <div className="mx-auto w-full max-w-4xl">
-          <h2 className="font-display text-[2rem] leading-10 font-semibold tracking-[-0.01em] text-balance text-white md:text-5xl md:leading-14 md:tracking-[-0.02em]">
-            What should I look at?
-          </h2>
-          <p className="mt-2 hidden text-base text-ink-300 md:block">
-            I read the cluster freely. I only write to Git, and you approve every merge.
-          </p>
-          {onSuggest && (
-            <div className="mt-6 grid gap-2 md:grid-cols-2 md:gap-4">
-              {SUGGESTIONS.map((prompt) => (
-                <button
-                  key={prompt}
-                  type="button"
-                  onClick={() => onSuggest(prompt)}
-                  className="glass min-h-12 rounded-full! px-5 py-2 text-left text-base text-ink-200 transition-colors hover:text-white"
-                >
-                  {prompt}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
+    <div className="mx-auto w-full max-w-3xl px-5 py-6 sm:px-8">
+      <h2 className="font-display text-[2rem] leading-10 font-semibold tracking-[-0.01em] text-balance text-white md:text-5xl md:leading-14 md:tracking-[-0.02em]">
+        What should I look at?
+      </h2>
+      <p className="mt-2 text-base text-ink-300">I read the cluster freely. I only write to Git, and you approve every merge.</p>
+      {onSuggest && (
+        <ul className="mt-4 divide-y divide-white/8 md:mt-6">
+          {SUGGESTIONS.map((prompt) => (
+            <li key={prompt}>
+              <button type="button" onClick={() => onSuggest(prompt)} className="min-h-14 w-full text-left text-base text-ink-200 transition-colors hover:text-white">
+                {prompt}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
     </div>
   );
 }
 
-function UserMessage({ message }: { message: Message }) {
+/** A long one, such as a brief handed over by another page, is folded. */
+const LONG = 220;
+
+function Question({ text }: { text: string }) {
+  const [open, setOpen] = useState(false);
+  const folded = text.length > LONG && !open;
   return (
-    <div className="flex justify-end">
-      <div className="max-w-[85%] space-y-1">
-        <p className="sr-only">You</p>
-        <p className="rounded-3xl rounded-br-lg bg-ink-850 px-5 py-3 text-base whitespace-pre-wrap [overflow-wrap:anywhere] text-ink-200">
-          {message.text}
-        </p>
-      </div>
+    <div>
+      <p className="sr-only">You</p>
+      <p className={`text-base whitespace-pre-wrap [overflow-wrap:anywhere] text-ink-400 ${folded ? "line-clamp-3" : ""}`}>{text}</p>
+      {text.length > LONG && (
+        <button type="button" onClick={() => setOpen((v) => !v)} className="-ml-2 min-h-12 px-2 text-sm text-ink-300 hover:text-white">
+          {open ? "Show less" : "Show all"}
+        </button>
+      )}
     </div>
   );
 }
 
-function AssistantMessage({ message }: { message: Message }) {
+function Answer({ message, broken }: { message: Message; broken: ReadonlySet<string> }) {
+  const text = useRef<HTMLDivElement>(null);
   const live = Boolean(message.streaming);
-  const swapped = message.requestedModel && message.model && message.requestedModel !== message.model;
-  const idle = live && !message.text && !message.tools?.length && !message.thinking;
+  // Between two tools he may already have said something: the line below says he goes on.
+  const doing = live && (!message.text || message.tools?.some((c) => c.ok === undefined));
+
+  useLayoutEffect(() => {
+    if (!text.current || live) return;
+    return mark("trouble", wordsOf(text.current, broken).filter((w) => w.trouble).map((w) => rangeOf(w)));
+  }, [message.text, live, broken]);
 
   return (
-    <div className="flex gap-3">
-      <div className="hidden pt-1 sm:block">
-        <UltronCore size={28} live={live} />
-      </div>
-      <div className="min-w-0 flex-1 space-y-1">
-        <p className="flex items-center gap-2 text-sm text-ink-500">
-          <span className="font-medium text-white">Ultron</span>
-          {message.model && <span className="normal-case">· {message.model}</span>}
-          {live && <span className="animate-dot text-ultron-400">· live</span>}
-        </p>
-
-        <div className="space-y-4">
-          {message.thinking && <ThinkingBlock text={message.thinking} live={live && !message.text} />}
-          {message.tools && message.tools.length > 0 && (
-            <div className="space-y-1">
-              {message.tools.map((call) => (
-                <ToolCallCard key={call.id} call={call} />
-              ))}
-            </div>
-          )}
-          {message.text && <Markdown text={message.text} />}
-          {message.error && (
-            <p className="flex items-start gap-2 rounded-2xl bg-rose-500/10 px-4 py-3 text-base text-rose-300">
-              <CircleAlert className="mt-0.5 size-4 shrink-0" />
-              {message.error}
-            </p>
-          )}
-          {idle && (
-            <p className="flex items-center gap-1 text-base">
-              <span className="animate-dot text-ink-400">Thinking</span>
-            </p>
-          )}
+    <div className="space-y-2">
+      <p className="sr-only">Ultron</p>
+      {message.text && (
+        <div ref={text} data-answer className="voice-answer">
+          <Markdown text={message.text} />
         </div>
-
-        {(message.usage || (!live && message.text)) && (
-          <div className="flex flex-wrap items-center gap-2 pt-0.5 text-[10px] text-ink-500">
-            {swapped && (
-              <span className="inline-flex items-center gap-1 rounded bg-amber-500/10 px-1.5 py-0.5 text-amber-300 ring-1 ring-amber-500/25">
-                <Shuffle className="size-3" />
-                asked {message.requestedModel}, served by {message.model}
-              </span>
-            )}
-            {message.usage && (
-              <>
-                <span>{message.usage.input_tokens} in</span>
-                <span>{message.usage.output_tokens} out</span>
-                {message.usage.cache_read_tokens > 0 && <span>{message.usage.cache_read_tokens} cached</span>}
-              </>
-            )}
-            {!live && message.text && <CopyButton text={message.text} className="ml-auto" />}
-          </div>
-        )}
-      </div>
+      )}
+      {doing && <Doing message={message} />}
+      {message.error && (
+        <p className="flex items-start gap-2 rounded-2xl bg-rose-500/10 px-4 py-3 text-base text-rose-300">
+          <CircleAlert className="mt-1 size-4 shrink-0" />
+          {message.error}
+        </p>
+      )}
+      <Work message={message} />
     </div>
   );
 }
 
 /** Settled messages keep their identity while a new one streams, so only that one renders again. */
-const Entry = memo(function Entry({ message }: { message: Message }) {
-  return <article>{message.role === "user" ? <UserMessage message={message} /> : <AssistantMessage message={message} />}</article>;
+const Entry = memo(function Entry({ message, broken }: { message: Message; broken: ReadonlySet<string> }) {
+  return (
+    <article data-id={message.id} className={message.role === "user" ? "pt-6 not-first:border-t not-first:border-white/8" : "pt-2 pb-6"}>
+      {message.role === "user" ? <Question text={message.text} /> : <Answer message={message} broken={broken} />}
+    </article>
+  );
 });
 
 /**
- * The conversation, in its own scroller. It follows the answer as it is
- * written until you scroll up to read, and picks it up again at the bottom.
+ * The conversation: Ultron's mouth, and under it the words, in their own
+ * scroller. The mouth says the answer on screen: scroll back and it takes the
+ * shape of the older one.
+ *
+ * The list follows the answer as it is written until you scroll up to read, and
+ * picks it up again at the bottom.
  */
-export function MessageList({ messages, onSuggest }: { messages: Message[]; onSuggest?: (prompt: string) => void }) {
+export function MessageList({
+  messages,
+  waiting,
+  holding,
+  onSuggest,
+}: {
+  messages: Message[];
+  /** A run is suspended on an approval. */
+  waiting: boolean;
+  /** The approval is being held right now. */
+  holding: boolean;
+  onSuggest?: (prompt: string) => void;
+}) {
   const scroller = useRef<HTMLDivElement>(null);
   const content = useRef<HTMLDivElement>(null);
   const following = useRef(true);
   const last = useRef(0);
   const [behind, setBehind] = useState(false);
+  const [inView, setInView] = useState<string | null>(null);
+  const [words, setWords] = useState<Word[]>([]);
+  const [picked, setPicked] = useState(-1);
+  const { data: status } = useStatus();
   const asked = messages.findLast((m) => m.role === "user")?.id;
   const empty = messages.length === 0;
 
-  const toEnd = () => {
+  // What is down now, by the names an answer would use for it.
+  const names = (status?.apps ?? []).filter((a) => a.state === "down").map((a) => a.name.toLowerCase()).sort().join(" ");
+  const broken = useMemo<ReadonlySet<string>>(() => new Set(names.split(" ").filter(Boolean)), [names]);
+
+  const answers = messages.filter((m) => m.role === "assistant");
+  const newest = answers.at(-1);
+  const live = Boolean(newest?.streaming);
+  // Asked and not answered yet: nothing to say, and not the answer before.
+  const current = live || !behind ? newest : (answers.find((m) => m.id === inView) ?? newest);
+  const settled = Boolean(current?.text) && !current?.streaming;
+
+  const toEnd = useCallback(() => {
     const el = scroller.current;
     if (el) el.scrollTop = el.scrollHeight;
-  };
+  }, []);
 
   // A message of your own always brings you back down.
   useLayoutEffect(() => {
     following.current = true;
     toEnd();
-  }, [asked]);
+  }, [asked, toEnd]);
 
   // The text grows, and so does the keyboard or the approval card below it.
   useEffect(() => {
@@ -167,43 +155,96 @@ export function MessageList({ messages, onSuggest }: { messages: Message[]; onSu
     observer.observe(content.current);
     observer.observe(scroller.current);
     return () => observer.disconnect();
-  }, [empty]);
+  }, [empty, toEnd]);
 
-  if (empty) return <EmptyState onSuggest={onSuggest} />;
+  // The mouth says what is on the page, so it is read from there.
+  useLayoutEffect(() => {
+    const answer = current && content.current?.querySelector<HTMLElement>(`[data-id="${CSS.escape(current.id)}"] [data-answer]`);
+    setWords(answer ? wordsOf(answer, broken) : []);
+    setPicked(-1);
+  }, [current?.id, current?.text, current, broken]);
+
+  const groups = useMemo(() => groupsOf(words.length), [words]);
+  const slats = useMemo(() => (current?.streaming ? speaking(words) : atRest(words)), [words, current?.streaming]);
+
+  // Under the finger: the word lit, its sentence readable, the rest out of the way.
+  useLayoutEffect(() => {
+    const group = groups[picked];
+    if (!group) return;
+    const [first, end] = [words[group[0]], words[group[1] - 1]];
+    const sentence = words.filter((w) => w.sentence >= first.sentence && w.sentence <= end.sentence);
+    const on = rangeOf(first, end);
+    const undo = [mark("rest", [rangeOf(words[0], words[words.length - 1])]), mark("near", [rangeOf(sentence[0], sentence[sentence.length - 1])]), mark("on", [on])];
+    const el = scroller.current;
+    if (on && el) {
+      const [box, frame] = [on.getBoundingClientRect(), el.getBoundingClientRect()];
+      const away = box.bottom > frame.bottom - 16 ? box.bottom - frame.bottom + 64 : box.top < frame.top + 16 ? box.top - frame.top - 64 : 0;
+      if (away) {
+        // Not a reader scrolling away: the answer under the finger stays the same one.
+        following.current = false;
+        setInView(current?.id ?? null);
+        el.scrollTop += away;
+      }
+    }
+    return () => undo.forEach((f) => f());
+  }, [picked, groups, words, current?.id]);
+
+  function onScroll(el: HTMLElement) {
+    // Only moving up stops it. An event can also arrive after the text has
+    // grown or the approval card has taken room: that is not the reader.
+    if (el.scrollHeight - el.scrollTop - el.clientHeight < 48) following.current = true;
+    else if (el.scrollTop < last.current) following.current = false;
+    last.current = el.scrollTop;
+    setBehind(!following.current);
+    if (picked >= 0) return;
+    // The answer that crosses the upper part of the list is the one being read.
+    const line = el.getBoundingClientRect().top + el.clientHeight * 0.4;
+    const reading = [...(content.current?.querySelectorAll<HTMLElement>("[data-answer]") ?? [])].findLast((a) => a.getBoundingClientRect().top < line);
+    setInView(reading?.closest<HTMLElement>("[data-id]")?.dataset.id ?? null);
+  }
+
+  const steps = newest?.tools?.filter((c) => c.ok !== undefined).length ?? 0;
+  const glow = waiting ? 1.5 : live ? (newest?.text ? 1.5 : 0.35 + 1 - 0.7 ** steps) : slats.some((s) => s.red) ? 0.75 : 0.35;
 
   return (
-    <div className="relative h-full">
-      <div
-        ref={scroller}
-        onScroll={(event) => {
-          const el = event.currentTarget;
-          // Only moving up stops it. An event can also arrive after the text has
-          // grown or the approval card has taken room: that is not the reader.
-          if (el.scrollHeight - el.scrollTop - el.clientHeight < 48) following.current = true;
-          else if (el.scrollTop < last.current) following.current = false;
-          last.current = el.scrollTop;
-          setBehind(!following.current);
-        }}
-        className="h-full overflow-y-auto"
-      >
-        <div ref={content} className="mx-auto max-w-4xl space-y-8 px-5 py-6 sm:px-8">
-          {messages.map((message) => (
-            <Entry key={message.id} message={message} />
-          ))}
+    <div className="flex h-full flex-col">
+      <Mouth
+        slats={slats}
+        open={words.length > 0}
+        glow={glow}
+        holding={holding}
+        picked={picked}
+        onPick={setPicked}
+        wordsAt={settled && words.length > 0 ? (i) => words.slice(...(groups[i] ?? [0, 0])).map((w) => w.text).join(" ") : undefined}
+        className={`voice-stage ${waiting ? "voice-stage-low" : ""}`}
+      />
+      <div className="relative min-h-0 flex-1">
+        {/* The words pass under his chin rather than being cut there. */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 z-10 h-6 bg-linear-to-b from-ink-950 to-transparent" />
+        <div ref={scroller} onScroll={(event) => onScroll(event.currentTarget)} className="h-full overflow-y-auto">
+          {empty ? (
+            <EmptyState onSuggest={onSuggest} />
+          ) : (
+            <div ref={content} className="mx-auto max-w-3xl px-5 pb-2 sm:px-8">
+              {messages.map((message) => (
+                <Entry key={message.id} message={message} broken={broken} />
+              ))}
+            </div>
+          )}
         </div>
+        {behind && !empty && (
+          <button
+            type="button"
+            onClick={() => {
+              following.current = true;
+              toEnd();
+            }}
+            className="absolute bottom-3 left-1/2 flex min-h-12 -translate-x-1/2 items-center gap-2 rounded-full bg-ink-800 px-5 text-sm text-ink-200 shadow-lg shadow-black/50"
+          >
+            <ArrowDown className="size-4" /> Latest
+          </button>
+        )}
       </div>
-      {behind && (
-        <button
-          type="button"
-          onClick={() => {
-            following.current = true;
-            toEnd();
-          }}
-          className="absolute bottom-3 left-1/2 flex min-h-12 -translate-x-1/2 items-center gap-2 rounded-full bg-ink-800 px-5 text-sm text-ink-200 shadow-lg shadow-black/50"
-        >
-          <ArrowDown className="size-4" /> Latest
-        </button>
-      )}
     </div>
   );
 }
