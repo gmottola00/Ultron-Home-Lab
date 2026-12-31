@@ -4,6 +4,7 @@ import type {
   AlertBrief,
   AlertsOverview,
   ClusterSnapshot,
+  ClusterView,
   DeliveryOverview,
   EventRecord,
   GatewayView,
@@ -33,6 +34,8 @@ export async function get<T>(path: string): Promise<T> {
 const seg = encodeURIComponent;
 
 export const consoleApi = {
+  /** Every app with its pods and what each of them uses. */
+  cluster: () => get<ClusterView>("/api/cluster"),
   snapshot: () => get<ClusterSnapshot>("/api/k8s/snapshot"),
   network: (namespace = "all") => get<NetworkView>(`/api/k8s/network?namespace=${seg(namespace)}`),
   events: (namespace = "all", limit = 200) =>

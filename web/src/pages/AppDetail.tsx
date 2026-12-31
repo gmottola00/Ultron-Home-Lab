@@ -73,8 +73,8 @@ export function AppDetail({ name, tab: rawTab, component }: { name: string; tab?
       title={name}
       back={
         <a
-          href={href("cluster", "apps")}
-          aria-label="Back to the apps"
+          href={href("cluster", "apps", name)}
+          aria-label="Back to the app"
           className="-ml-3 grid size-12 shrink-0 place-items-center rounded-full text-ink-300 hover:bg-white/6 hover:text-white"
         >
           <ChevronLeft className="size-5" />

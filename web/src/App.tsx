@@ -80,10 +80,10 @@ function Shell() {
         <div className="min-h-0 flex-1">
           {tab === "status" && <Status tab={section} />}
           {tab === "cluster" &&
-            (section === "apps" && sub ? (
+            (section === "apps" && sub && extra ? (
               <AppDetail key={sub} name={sub} tab={extra} component={route.segments[3]} />
             ) : (
-              <Cluster tab={section} />
+              <Cluster tab={section} app={section === "apps" ? sub : undefined} />
             ))}
           {tab === "projects" &&
             (section === "new" && !sub ? (

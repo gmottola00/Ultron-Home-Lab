@@ -7,7 +7,6 @@
 
 import type { Tone } from "./derive";
 import type { AppDelivery, IngressView, NetworkView, ServiceView } from "./types";
-import type { GpuState } from "../types";
 
 /** Namespaces that run the lab rather than live in it, and what each one is. Anything else is an app. */
 export const PLATFORM: Record<string, string> = {
@@ -144,26 +143,6 @@ function ingressEntry(ing: IngressView, network: NetworkView, apps: AppDelivery[
     url: ing.address ? `https://${ing.address}` : "",
     pods,
     ...(found.tone === "ok" && !ing.address ? { tone: "idle" as const, line: "No tailnet address yet" } : found),
-  };
-}
-
-const RANK: Record<Tone, number> = { bad: 0, warn: 1, info: 2, ok: 3, idle: 3 };
-
-/** What needs a look first, then by name: a row only moves when its state does. */
-export function byUrgency(a: Entry, b: Entry): number {
-  return RANK[a.tone] - RANK[b.tone] || a.name.localeCompare(b.name);
-}
-
-export function ollamaEntry(gpu: GpuState): Entry {
-  const loaded = gpu.resident.map((r) => r.name);
-  return {
-    name: "ollama",
-    kind: "local llm",
-    host: gpu.url.replace(/^https?:\/\//, ""),
-    url: gpu.url,
-    tone: gpu.up ? "ok" : "idle",
-    line: gpu.up ? (loaded.length ? `${loaded.join(", ")} in memory` : "On, no model loaded") : "GPU desktop is off",
-    pods: { ready: 0, desired: 0 },
   };
 }
 
