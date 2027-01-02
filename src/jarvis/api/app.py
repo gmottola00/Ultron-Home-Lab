@@ -24,8 +24,6 @@ from quaerium.agents import (
     AnthropicLLM,
     build_audit_log,
     build_graph,
-    build_session_store,
-    checkpointer,
     configure_logging,
     get_logger,
 )
@@ -41,6 +39,7 @@ from jarvis.api.routers import alerts, chat, cluster, console, delivery, gateway
 from jarvis.notify import Notifier, build_notifier
 from jarvis.notify.approvals import notify_approval
 from jarvis.settings import Settings, get_settings
+from jarvis.storage import conversation_stores
 from jarvis.tools import build_registry, close_capabilities
 
 logger = get_logger(__name__)
@@ -69,13 +68,18 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
     registry = build_registry()
     policy = build_policy()
-    sessions = build_session_store(settings.redis_url, prefix=APP_NAME, ttl=settings.session_ttl_seconds)
     audit, pool = await build_audit_log(settings.database_url, table_prefix=APP_NAME)
     notifier: Notifier = getattr(app.state, "notifier_override", None) or build_notifier(settings)
 
     async with AsyncExitStack() as stack:
-        saver = await stack.enter_async_context(
-            checkpointer(settings.database_url, legacy_modules=[LEGACY_TYPES_MODULE])
+        saver, sessions = await stack.enter_async_context(
+            conversation_stores(
+                settings.database_url,
+                settings.redis_url,
+                prefix=APP_NAME,
+                ttl=settings.session_ttl_seconds,
+                legacy_modules=[LEGACY_TYPES_MODULE],
+            )
         )
         models = ModelCatalog(settings)
         stack.push_async_callback(models.aclose)
@@ -148,7 +152,6 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     await close_capabilities()
     await gateway_usage.provider.aclose()
     await notifier.aclose()
-    await sessions.aclose()
     if pool is not None:
         await pool.close()
     logger.info("jarvis.stopped")

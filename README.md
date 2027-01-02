@@ -342,8 +342,8 @@ Ultron starts degraded rather than refusing to boot:
 | missing | consequence |
 |---|---|
 | `ANTHROPIC_API_KEY` | chat says why; the dashboard still works |
-| `JARVIS_DATABASE_URL` | in-memory checkpointer — a restart forgets pending approvals |
-| `JARVIS_REDIS_URL` | in-process session history |
+| `JARVIS_DATABASE_URL` | everything in memory — a restart forgets chats, past runs and pending approvals |
+| `JARVIS_REDIS_URL` | chat text kept in Postgres if configured, otherwise in memory |
 | capability tokens | that capability's tools return an error naming the variable to set |
 | `JARVIS_LLM_GATEWAY_URL` | Claude only, straight to Anthropic; the model picker is hidden |
 | `JARVIS_OLLAMA_URL` | local models always shown as available; the gateway's fallback still covers a dead GPU |
