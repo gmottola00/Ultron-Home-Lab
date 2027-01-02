@@ -27,6 +27,19 @@ jobs:
   # reads to decide whether a build is safe to pin.
   check:
     runs-on: ubuntu-latest
+    # For tests/test_storage.py, skipped where this variable is not set.
+    env:
+      JARVIS_TEST_DATABASE_URL: postgresql://jarvis:jarvis@localhost:5432/jarvis
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: jarvis
+          POSTGRES_PASSWORD: jarvis
+          POSTGRES_DB: jarvis
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U jarvis" --health-interval 2s --health-retries 15
     steps:
       - uses: actions/checkout@v4
 

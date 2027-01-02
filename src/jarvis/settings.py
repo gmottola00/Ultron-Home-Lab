@@ -19,7 +19,7 @@ from __future__ import annotations
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import AliasChoices, Field, SecretStr
+from pydantic import AliasChoices, Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -67,14 +67,16 @@ class Settings(BaseSettings):
 
     # --- Backing stores ------------------------------------------------------
     database_url: str | None = None
-    """Postgres DSN for the LangGraph checkpointer and the audit tables.
+    """Postgres DSN for the LangGraph checkpointer, the chats and the audit tables.
 
     Unset means in-process memory: the graph still works and still interrupts,
-    but a restart forgets pending approvals.
+    but a restart forgets conversations and pending approvals. The SQLAlchemy
+    form ``postgresql+psycopg://`` is accepted too: it is what ``make pg-user``
+    in Home-Lab-Infra writes.
     """
 
     redis_url: str | None = None
-    """Redis URL for session turns. Unset means an in-process dict."""
+    """Redis URL for session turns. Unset means Postgres if configured, else an in-process dict."""
 
     litellm_db_url: SecretStr | None = None
     """DSN of LiteLLM's Postgres as ``jarvis_reader``, for the gateway view.
@@ -132,6 +134,12 @@ class Settings(BaseSettings):
     cors_origins: list[str] = ["http://localhost:5173", "http://localhost:8080"]
     log_level: str = "INFO"
     log_json: bool = False
+
+    @field_validator("database_url")
+    @classmethod
+    def _libpq_dsn(cls, value: str | None) -> str | None:
+        """Drop SQLAlchemy's driver suffix: psycopg itself does not understand it."""
+        return value.replace("postgresql+psycopg://", "postgresql://", 1) if value else value
 
     @property
     def has_anthropic(self) -> bool:
