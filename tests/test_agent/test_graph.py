@@ -55,12 +55,12 @@ def jarvis_graph(llm: Any, registry: Any) -> Any:
 
 
 class TestRouting:
-    async def test_chitchat_is_offered_no_tools(self, registry) -> None:
+    async def test_chitchat_keeps_the_tools_so_the_cache_holds(self, registry) -> None:
         llm = ScriptedLLM([ScriptedLLM.say("ciao")])
 
         await drive(jarvis_graph(llm, registry), initial_state("t", "ciao"), "t")
 
-        assert llm.requests[0]["tools"] is None
+        assert len(llm.requests[0]["tools"]) == len(registry)
         assert llm.requests[0]["effort"] == "low"
 
     async def test_a_question_reads_at_medium_effort(self, registry) -> None:

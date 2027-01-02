@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import pytest
+from quaerium.agents import OutputLimit, ToolResult
 
 from jarvis.tools import alertmanager, argocd, ghcr, github, k8s, loki, prometheus
 
@@ -48,6 +49,13 @@ class TestGitHub:
         )
         out = await github.tools.open_pr(head="jarvis/test", title="t", body="b")
         assert "Opened Home-Lab-Infra#" in out
+
+    async def test_a_shortened_file_is_never_committed(self) -> None:
+        cut = OutputLimit(max_chars=1_000).apply(
+            ToolResult(id="t", name="github__read_file", ok=True, content="x" * 5_000)
+        )
+        with pytest.raises(ValueError, match="output__read"):
+            await github.tools.commit_file(path="a.py", content=cut.content, message="m", branch="b")
 
 
 class TestSetReplicas:

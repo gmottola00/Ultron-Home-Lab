@@ -189,7 +189,7 @@ catalog and the gateway. To work on both at once: `make quaerium-dev`, then
 ```mermaid
 flowchart LR
     msg(["user message"]) --> router
-    router{"router"} -- "small talk:<br/>no tools, low effort" --> model
+    router{"router"} -- "small talk:<br/>low effort" --> model
     router -- "everything else:<br/>full tool surface" --> model
     model["model<br/>streamed"] -- "tool calls" --> gate{"gate"}
     model -- "no tool calls" --> answer(["answer"])
@@ -200,7 +200,7 @@ flowchart LR
     act -- "all results,<br/>one message" --> model
 ```
 
-- **router** — small talk gets no tools and low effort; everything else gets the
+- **router** — small talk gets low effort; everything else gets the
   full surface.
 - **model** — Claude Opus 5 with adaptive thinking, streamed. The Anthropic SDK
   is confined to the kernel's `AnthropicLLM`; everything else talks to a
