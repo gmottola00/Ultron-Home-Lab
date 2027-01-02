@@ -24,6 +24,12 @@ async def health() -> dict[str, str]:
     return {"status": "ok"}
 
 
+KERNEL_SOURCES = {
+    "output": {"mode": "live", "missing": [], "about": "the part of a long result the model was not shown"}
+}
+"""Tools the kernel adds by itself: no upstream, so nothing to configure or fake."""
+
+
 @router.get("/api/capabilities")
 async def capabilities(svc: Services = Depends(services)) -> dict[str, Any]:
     """Describe what this Jarvis can do and how it is wired.
@@ -58,7 +64,7 @@ async def capabilities(svc: Services = Depends(services)) -> dict[str, Any]:
             ]
             for namespace, specs in svc.registry.by_namespace().items()
         },
-        "sources": {module.provider.name: _source(svc, module) for module in CAPABILITIES},
+        "sources": {module.provider.name: _source(svc, module) for module in CAPABILITIES} | KERNEL_SOURCES,
         "usage": svc.audit.tool_usage(since=datetime.now(timezone.utc) - timedelta(days=USAGE_DAYS)),
         "usage_days": USAGE_DAYS,
     }

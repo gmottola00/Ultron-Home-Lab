@@ -16,7 +16,7 @@ from __future__ import annotations
 from datetime import datetime, timezone
 from typing import Any, Literal
 
-from quaerium.agents import ClientProvider, RiskLevel, ToolSpec, tool
+from quaerium.agents import OUTPUT_CUT, ClientProvider, RiskLevel, ToolSpec, tool
 
 from jarvis.core.kustomize import parse_images, parse_replicas
 from jarvis.core.kustomize import set_replicas as edit_replicas
@@ -144,6 +144,11 @@ async def commit_file(path: str, content: str, message: str, branch: str, repo: 
         branch: Branch to commit on. Never commit directly to the default branch.
         repo: Repository name; defaults to the home lab infrastructure repo.
     """
+    if OUTPUT_CUT in content:
+        raise ValueError(
+            "this content was copied from a shortened result, so part of the file is missing. "
+            "Read the rest with output__read, then commit the complete file."
+        )
     target = _default_repo(repo)
     sha = await provider.get().commit_file(target, path, content, message, branch)
     return f"Committed {path} to {target}@{branch} ({sha[:12]}): {message}"

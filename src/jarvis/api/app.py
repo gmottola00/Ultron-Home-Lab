@@ -22,6 +22,7 @@ from fastapi.staticfiles import StaticFiles
 from quaerium.agents import (
     AgentRunner,
     AnthropicLLM,
+    OutputLimit,
     build_audit_log,
     build_graph,
     configure_logging,
@@ -111,6 +112,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
                 max_steps=settings.max_graph_steps,
                 policy=policy,
                 checkpointer=saver,
+                output_limit=OutputLimit(),
                 **audit.hooks(),
             )
             runner = AgentRunner(graph=graph, sessions=sessions, audit=audit, on_suspend=notify_approval(notifier))
